@@ -2,6 +2,22 @@
 
 ## 9.6.0 (2026-12-12)
 
+### SPAs can translate their first render (shipeasy ops #739)
+
+The i18n loader is a deferred script, so a single-page app's modules usually
+run before it installs the profile and everything rendered at hydration showed
+the fallback language. Nothing told the app when the strings arrived:
+`i18n.onUpdate(cb)` only forwarded later profile updates, so a subscriber
+registered before the loader ran was never called for the first install.
+
+- `i18n.onUpdate(cb)` now fires when the loader first installs the strings
+  (`se:i18n:ready`), then on every later update, so a tree rendered from the
+  fallbacks can re-render in the real language.
+- `i18n.whenReady({ timeoutMs })` resolves after `timeoutMs` if the loader has
+  not installed by then, so awaiting it before `hydrateRoot` can't hang on a
+  failed profile fetch. Without the option it waits as before.
+- The i18n page documents the SPA recipe: await `whenReady` before the first
+  render, re-render on `onUpdate`.
 ### Plural forms in `i18n.t()` (shipeasy ops #744)
 
 `t(key, fallback, { count })` now picks a plural form for the active locale with

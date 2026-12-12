@@ -63,7 +63,7 @@ declare global {
 
 // Reported as `sdk_version` on every see() event. Keep equal to package.json
 // `version` — src/__tests__/version.test.ts fails the build when they drift.
-export const version = "9.5.1";
+export const version = "9.6.0";
 
 // ---- Types ----
 
@@ -3505,7 +3505,7 @@ export interface I18nFacade {
   }): void;
   readonly locale: string | null;
   readonly ready: boolean;
-  whenReady(): Promise<void>;
+  whenReady(opts?: { timeoutMs?: number }): Promise<void>;
   onUpdate(cb: () => void): () => void;
 }
 
@@ -3619,8 +3619,17 @@ export const i18n: I18nFacade = {
     if (typeof window !== "undefined" && window.i18n) return Boolean(window.i18n.locale);
     return false;
   },
-  /** Resolves when the loader has installed window.i18n and fetched a profile. */
-  whenReady(): Promise<void> {
+  /**
+   * Resolves when the loader has installed window.i18n and fetched a profile.
+   *
+   * The loader is a deferred script, so an SPA's modules are usually ready
+   * before it is: `await i18n.whenReady({ timeoutMs })` before `hydrateRoot`
+   * keeps the first render translated. `timeoutMs` resolves anyway after that
+   * long, so a failed or blocked profile fetch (which never fires
+   * se:i18n:ready) can't hold the app — it renders the fallbacks and picks the
+   * strings up via `onUpdate` if they land later. Omit it to wait indefinitely.
+   */
+  whenReady(opts?: { timeoutMs?: number }): Promise<void> {
     if (typeof window === "undefined") return Promise.resolve();
     if (window.i18n?.locale) return Promise.resolve();
     // No DOM (React Native) → the loader that installs window.i18n never runs;
@@ -3628,23 +3637,45 @@ export const i18n: I18nFacade = {
     if (!hasDomEvents()) return Promise.resolve();
     // window.i18n not yet installed — wait for the se:i18n:ready DOM event.
     return new Promise((resolve) => {
-      const handler = () => resolve();
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      const handler = () => {
+        if (timer !== undefined) clearTimeout(timer);
+        resolve();
+      };
       window.addEventListener("se:i18n:ready", handler, { once: true });
+      const timeoutMs = opts?.timeoutMs;
+      if (typeof timeoutMs === "number" && timeoutMs >= 0) {
+        timer = setTimeout(() => {
+          window.removeEventListener("se:i18n:ready", handler);
+          resolve();
+        }, timeoutMs);
+      }
     });
   },
-  /** Subscribe to locale/profile updates. Returns an unsubscribe fn. */
+  /**
+   * Subscribe to string changes: fires when the loader first installs the
+   * profile (se:i18n:ready) and on every later locale/profile update. Returns
+   * an unsubscribe fn. A subscriber registered before the loader ran is the
+   * one that needs the first-install call most — anything rendered from the
+   * fallbacks must re-render once the real strings are in.
+   */
   onUpdate(cb: () => void): () => void {
     if (typeof window === "undefined") return () => {};
     if (window.i18n) return window.i18n.on("update", cb);
     // No DOM (React Native) → window.i18n is never installed; nothing to subscribe to.
     if (!hasDomEvents()) return () => {};
-    // window.i18n not yet installed — subscribe once ready, then forward to on("update").
+    // window.i18n not yet installed — on se:i18n:ready, notify (the strings
+    // just went from none to the profile) and forward later updates.
     let unsub = () => {};
+    let active = true;
     const handler = () => {
+      if (!active) return;
       if (window.i18n) unsub = window.i18n.on("update", cb);
+      cb();
     };
     window.addEventListener("se:i18n:ready", handler, { once: true });
     return () => {
+      active = false;
       window.removeEventListener("se:i18n:ready", handler);
       unsub();
     };
