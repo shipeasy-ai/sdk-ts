@@ -11,3 +11,13 @@ import { i18n } from "@shipeasy/sdk/client";
 i18n.t("checkout.cta", "Place order");
 i18n.t("cart.count", "{{count}} items", { count: cart.length }); // variables
 ```
+
+Format dates, numbers and lists in the active profile's locale with `i18n.format`:
+
+```ts
+i18n.format.date(order.createdAt, { dateStyle: "medium" });
+i18n.format.number(total, { maximumFractionDigits: 2 });
+i18n.format.currency(total, "EUR");
+i18n.format.list(["SMS", "email"]);       // "SMS and email" / "SMS и email"
+i18n.format.relative(comment.createdAt);  // "3 days ago" / "3 дня назад"
+```

@@ -97,6 +97,16 @@ i18n.t("checkout.cta", "Place order");
 i18n.t("cart.count", "{count} items", { count: cart.length });
 ```
 
+Format dates, numbers and lists through `i18n.format` — `date` / `time` /
+`number` / `currency` / `list` / `relative` — never `toLocaleString(undefined)`
+or a hand-picked locale: they follow the active profile's locale (`i18n.locale`).
+
+```ts
+i18n.format.date(order.createdAt, { dateStyle: "medium" });
+i18n.format.currency(total, "EUR");
+i18n.format.relative(comment.createdAt); // "3 days ago"
+```
+
 Full reference: <https://shipeasy-ai.github.io/sdk-ts/pages/i18n.md> · snippets
 <https://shipeasy-ai.github.io/sdk-ts/snippets/i18n/setup.md> ·
 <https://shipeasy-ai.github.io/sdk-ts/snippets/i18n/render.md>
