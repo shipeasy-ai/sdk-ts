@@ -1,5 +1,17 @@
 # Changelog
 
+## 9.6.0 (2026-12-12)
+
+### Plural forms in `i18n.t()` (shipeasy ops #744)
+
+`t(key, fallback, { count })` now picks a plural form for the active locale with
+`Intl.PluralRules`. It looks up `key.<category>` (`zero`/`one`/`two`/`few`/
+`many`/`other`), then `key.other`, then `key`. ICU blocks
+(`{count, plural, =0 {…} one {# …} other {# …}}`) are expanded in values and
+fallbacks, including in `rich()`. Russian and other languages with more than two
+forms no longer need a value that avoids the plural. Both forms are ordinary
+keys and strings, so the dashboard and `i18n push` need no change.
+
 ## 9.5.1 (2026-11-23)
 
 ### The flags and experiments fetch can no longer hold a render (shipeasy ops #726)
