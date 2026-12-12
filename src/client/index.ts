@@ -3259,6 +3259,116 @@ function interpolate(raw: string, variables?: I18nVariables): string {
   });
 }
 
+// ---- Plurals ----
+//
+// Two ways to pluralize, both keyed off `variables.count` (a finite number):
+//
+//   1. Suffix keys — `t("q.count", "{{count}} questions", { count })` first
+//      looks up `q.count.<category>` (category from Intl.PluralRules for the
+//      active locale: zero/one/two/few/many/other), then `q.count.other`, then
+//      `q.count` itself. Russian ships `q.count.one` / `.few` / `.many`.
+//   2. ICU plural blocks inside any value or fallback —
+//      `{count, plural, =0 {none} one {# question} other {# questions}}`.
+//      `#` is the count; `=N` exact matches win over the category.
+//
+// Both work with no dashboard/storage change: suffix keys are ordinary keys and
+// ICU text is an ordinary string value.
+
+const _pluralRulesCache = new Map<string, Intl.PluralRules>();
+
+function _pluralCategory(locale: string | null | undefined, n: number): string {
+  const loc = (locale || "en").split(":")[0] || "en";
+  let rules = _pluralRulesCache.get(loc);
+  if (!rules) {
+    try {
+      rules = new Intl.PluralRules(loc);
+    } catch {
+      // Unknown/malformed locale tag — English rules beat throwing in render.
+      rules = new Intl.PluralRules("en");
+    }
+    _pluralRulesCache.set(loc, rules);
+  }
+  return rules.select(n);
+}
+
+function _pluralCount(variables?: I18nVariables): number | undefined {
+  const c = variables?.count;
+  return typeof c === "number" && Number.isFinite(c) ? c : undefined;
+}
+
+// Read a balanced `{...}` starting at `open` (which must be `{`). Returns the
+// inner text and the index just past the closing brace, or null if unbalanced.
+function _readBraced(s: string, open: number): { body: string; end: number } | null {
+  let depth = 0;
+  for (let i = open; i < s.length; i++) {
+    const ch = s[i];
+    if (ch === "{") depth++;
+    else if (ch === "}") {
+      depth--;
+      if (depth === 0) return { body: s.slice(open + 1, i), end: i + 1 };
+    }
+  }
+  return null;
+}
+
+const _ICU_PLURAL_HEAD_RE = /\{\s*(\w+)\s*,\s*plural\s*,/g;
+
+/**
+ * Expand ICU `{var, plural, …}` blocks. Blocks whose variable isn't a finite
+ * number, or that don't parse, are left verbatim.
+ */
+function _formatPlurals(
+  text: string,
+  variables: I18nVariables | undefined,
+  locale: string | null | undefined,
+): string {
+  if (!variables || text.indexOf("plural") === -1) return text;
+  let out = "";
+  let last = 0;
+  _ICU_PLURAL_HEAD_RE.lastIndex = 0;
+  let m: RegExpExecArray | null;
+  while ((m = _ICU_PLURAL_HEAD_RE.exec(text)) !== null) {
+    const start = m.index;
+    const block = _readBraced(text, start);
+    const v = variables[m[1]];
+    if (!block || typeof v !== "number" || !Number.isFinite(v)) continue;
+    // Parse `selector {branch}` pairs after the `var, plural,` head.
+    const branches = new Map<string, string>();
+    const spec = block.body.slice(m[0].length - 1);
+    let i = 0;
+    let ok = true;
+    while (i < spec.length) {
+      while (i < spec.length && /\s/.test(spec[i])) i++;
+      if (i >= spec.length) break;
+      const selStart = i;
+      while (i < spec.length && spec[i] !== "{" && !/\s/.test(spec[i])) i++;
+      const selector = spec.slice(selStart, i);
+      while (i < spec.length && /\s/.test(spec[i])) i++;
+      const br = spec[i] === "{" ? _readBraced(spec, i) : null;
+      if (!selector || !br) {
+        ok = false;
+        break;
+      }
+      branches.set(selector, br.body);
+      i = br.end;
+    }
+    if (!ok) continue;
+    const chosen =
+      branches.get(`=${v}`) ?? branches.get(_pluralCategory(locale, v)) ?? branches.get("other");
+    if (chosen === undefined) continue;
+    out +=
+      text.slice(last, start) + _formatPlurals(chosen, variables, locale).replace(/#/g, String(v));
+    last = block.end;
+    _ICU_PLURAL_HEAD_RE.lastIndex = block.end;
+  }
+  return last === 0 ? text : out + text.slice(last);
+}
+
+function _currentI18nLocale(): string | null {
+  if (typeof window !== "undefined" && window.i18n) return window.i18n.locale;
+  return getSSRI18nStore()?.locale ?? null;
+}
+
 // ---- Built-in HTML tag renderers for i18n.rich() ----
 //
 // Default renderers for common inline HTML tags. In the browser they return
@@ -3347,6 +3457,31 @@ function _parseRichText(text: string, components: I18nRichComponents): unknown {
  * sites never need to null-check.
  */
 function _resolveTranslation(key: string, variables?: I18nVariables): string | undefined {
+  // Plural suffix keys: with a numeric `count`, prefer `key.<category>` then
+  // `key.other` before the bare key (see "Plurals" above).
+  const n = _pluralCount(variables);
+  if (n !== undefined) {
+    const cat = _pluralCategory(_currentI18nLocale(), n);
+    const candidates = cat === "other" ? [`${key}.other`] : [`${key}.${cat}`, `${key}.other`];
+    for (const k of candidates) {
+      const v = _resolveTranslationExact(k, variables);
+      if (v !== undefined) return v;
+    }
+  }
+  return _resolveTranslationExact(key, variables);
+}
+
+/** Interpolate a fallback string, expanding any ICU plural blocks. */
+function _renderFallback(fallback: string, variables?: I18nVariables): string {
+  return _formatPlurals(interpolate(fallback, variables), variables, _currentI18nLocale());
+}
+
+function _resolveTranslationExact(key: string, variables?: I18nVariables): string | undefined {
+  const v = _lookupTranslation(key, variables);
+  return v === undefined ? undefined : _formatPlurals(v, variables, _currentI18nLocale());
+}
+
+function _lookupTranslation(key: string, variables?: I18nVariables): string | undefined {
   if (typeof window !== "undefined" && window.i18n) {
     const v = window.i18n.t(key, variables as Record<string, string | number> | undefined);
     return v === key ? undefined : v;
@@ -3391,7 +3526,7 @@ export interface I18nFacade {
    */
   readonly format: I18nFormat;
   readonly ready: boolean;
-  whenReady(): Promise<void>;
+  whenReady(opts?: { timeoutMs?: number }): Promise<void>;
   onUpdate(cb: () => void): () => void;
 }
 
@@ -3430,7 +3565,7 @@ export const i18n: I18nFacade = {
       return resolved;
     }
     if (fallback !== undefined) {
-      const text = interpolate(fallback, variables);
+      const text = _renderFallback(fallback, variables);
       if (typeof window === "undefined" && isEditLabelsMode()) {
         return encodeLabelMarker(key, text, variables);
       }
@@ -3459,7 +3594,7 @@ export const i18n: I18nFacade = {
   ): unknown {
     if (i18nRenderKeysOnly()) return key;
     const resolved = _resolveTranslation(key, variables);
-    const raw = resolved ?? interpolate(fallback, variables);
+    const raw = resolved ?? _renderFallback(fallback, variables);
     return _parseRichText(raw, components ?? {});
   },
   /**
@@ -3485,7 +3620,7 @@ export const i18n: I18nFacade = {
     if (i18nRenderKeysOnly()) return key as F;
     if (isEditLabelsMode()) {
       const resolved = _resolveTranslation(key, variables);
-      const text = resolved ?? interpolate(fallback, variables);
+      const text = resolved ?? _renderFallback(fallback, variables);
       return encodeLabelMarker(key, text, variables) as F;
     }
     return (this as I18nFacade).t<F>(key, fallback, variables);
@@ -3514,8 +3649,17 @@ export const i18n: I18nFacade = {
     if (typeof window !== "undefined" && window.i18n) return Boolean(window.i18n.locale);
     return false;
   },
-  /** Resolves when the loader has installed window.i18n and fetched a profile. */
-  whenReady(): Promise<void> {
+  /**
+   * Resolves when the loader has installed window.i18n and fetched a profile.
+   *
+   * The loader is a deferred script, so an SPA's modules are usually ready
+   * before it is: `await i18n.whenReady({ timeoutMs })` before `hydrateRoot`
+   * keeps the first render translated. `timeoutMs` resolves anyway after that
+   * long, so a failed or blocked profile fetch (which never fires
+   * se:i18n:ready) can't hold the app — it renders the fallbacks and picks the
+   * strings up via `onUpdate` if they land later. Omit it to wait indefinitely.
+   */
+  whenReady(opts?: { timeoutMs?: number }): Promise<void> {
     if (typeof window === "undefined") return Promise.resolve();
     if (window.i18n?.locale) return Promise.resolve();
     // No DOM (React Native) → the loader that installs window.i18n never runs;
@@ -3523,23 +3667,45 @@ export const i18n: I18nFacade = {
     if (!hasDomEvents()) return Promise.resolve();
     // window.i18n not yet installed — wait for the se:i18n:ready DOM event.
     return new Promise((resolve) => {
-      const handler = () => resolve();
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      const handler = () => {
+        if (timer !== undefined) clearTimeout(timer);
+        resolve();
+      };
       window.addEventListener("se:i18n:ready", handler, { once: true });
+      const timeoutMs = opts?.timeoutMs;
+      if (typeof timeoutMs === "number" && timeoutMs >= 0) {
+        timer = setTimeout(() => {
+          window.removeEventListener("se:i18n:ready", handler);
+          resolve();
+        }, timeoutMs);
+      }
     });
   },
-  /** Subscribe to locale/profile updates. Returns an unsubscribe fn. */
+  /**
+   * Subscribe to string changes: fires when the loader first installs the
+   * profile (se:i18n:ready) and on every later locale/profile update. Returns
+   * an unsubscribe fn. A subscriber registered before the loader ran is the
+   * one that needs the first-install call most — anything rendered from the
+   * fallbacks must re-render once the real strings are in.
+   */
   onUpdate(cb: () => void): () => void {
     if (typeof window === "undefined") return () => {};
     if (window.i18n) return window.i18n.on("update", cb);
     // No DOM (React Native) → window.i18n is never installed; nothing to subscribe to.
     if (!hasDomEvents()) return () => {};
-    // window.i18n not yet installed — subscribe once ready, then forward to on("update").
+    // window.i18n not yet installed — on se:i18n:ready, notify (the strings
+    // just went from none to the profile) and forward later updates.
     let unsub = () => {};
+    let active = true;
     const handler = () => {
+      if (!active) return;
       if (window.i18n) unsub = window.i18n.on("update", cb);
+      cb();
     };
     window.addEventListener("se:i18n:ready", handler, { once: true });
     return () => {
+      active = false;
       window.removeEventListener("se:i18n:ready", handler);
       unsub();
     };

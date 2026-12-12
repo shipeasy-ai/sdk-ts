@@ -94,7 +94,9 @@ init), then render with `i18n.t`:
 ```ts
 import { i18n } from "@shipeasy/sdk/client";
 i18n.t("checkout.cta", "Place order");
-i18n.t("cart.count", "{count} items", { count: cart.length });
+i18n.t("cart.count", "{{count}} items", { count: cart.length });
+// plurals: { count } selects key.one/.few/.many/.other (Intl.PluralRules),
+// or an ICU block: "{count, plural, one {# item} other {# items}}"
 ```
 
 Format dates, numbers and lists through `i18n.format` — `date` / `time` /
@@ -106,6 +108,10 @@ i18n.format.date(order.createdAt, { dateStyle: "medium" });
 i18n.format.currency(total, "EUR");
 i18n.format.relative(comment.createdAt); // "3 days ago"
 ```
+In an SPA the deferred loader runs after your modules: `await
+i18n.whenReady({ timeoutMs: 1500 })` before mounting / `hydrateRoot`, and
+re-render on `i18n.onUpdate(cb)` (it fires on the first install too), or the
+first render shows the fallbacks.
 
 Full reference: <https://shipeasy-ai.github.io/sdk-ts/pages/i18n.md> · snippets
 <https://shipeasy-ai.github.io/sdk-ts/snippets/i18n/setup.md> ·
