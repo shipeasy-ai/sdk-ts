@@ -14,3 +14,13 @@ i18n.t("cart.count", "{{count}} items", { count: cart.length }); // variables
 // or an ICU block in the value/fallback
 i18n.t("q.count", "{count, plural, one {# question} other {# questions}}", { count: n });
 ```
+
+Format dates, numbers and lists in the active profile's locale with `i18n.format`:
+
+```ts
+i18n.format.date(order.createdAt, { dateStyle: "medium" });
+i18n.format.number(total, { maximumFractionDigits: 2 });
+i18n.format.currency(total, "EUR");
+i18n.format.list(["SMS", "email"]);       // "SMS and email" / "SMS и email"
+i18n.format.relative(comment.createdAt);  // "3 days ago" / "3 дня назад"
+```

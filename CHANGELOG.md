@@ -2,6 +2,18 @@
 
 ## 9.6.0 (2026-12-12)
 
+### Locale-aware formatting that follows the active i18n profile (shipeasy ops #743)
+
+With `ru:prod` active the copy was Russian but every date, number and list an app
+formatted followed the browser language, and the SDK offered no locale to format
+with. `i18n.format` now has `date`, `time`, `number`, `currency`, `list` and
+`relative`, all `Intl` formatters bound to the active profile's BCP 47 locale.
+Each call reads the locale afresh, so a profile change shows on the next render
+(re-render on `i18n.onUpdate()`, as for `i18n.t()`). Formatters are cached per
+locale and options, and a bad date or locale never throws. `i18n.locale` is now
+documented, and before the loader installs `window.i18n` it reports the
+configured profile's language (`ru` for `ru:prod`) instead of `null`; during SSR
+it reports the request's profile.
 ### SPAs can translate their first render (shipeasy ops #739)
 
 The i18n loader is a deferred script, so a single-page app's modules usually

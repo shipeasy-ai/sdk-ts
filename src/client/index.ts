@@ -2470,10 +2470,14 @@ export function _resetShipeasyForTests(): void {
   _client?.destroy();
   _client = null;
   _i18nLoaderInjected = false;
+  _i18nProfile = null;
   _devtoolsBundleInjected = false;
 }
 
 let _i18nLoaderInjected = false;
+// The profile the loader was asked for (`ru:prod`), so `i18n.locale` and
+// `i18n.format` know the language before window.i18n is installed.
+let _i18nProfile: string | null = null;
 
 /**
  * Inject the CDN i18n loader (<script src=.../sdk/i18n/loader.js data-key data-profile>)
@@ -2488,8 +2492,10 @@ function injectI18nLoader(clientKey: string, baseUrl: string, profileOpt?: strin
   // client key) directly into the SSR HTML. If a keyed loader is already
   // present, it owns runtime revalidation — don't inject a duplicate.
   try {
-    if (document.querySelector?.('script[src*="/sdk/i18n/loader.js"][data-key]')) {
+    const existing = document.querySelector?.('script[src*="/sdk/i18n/loader.js"][data-key]');
+    if (existing) {
       _i18nLoaderInjected = true;
+      _i18nProfile = existing.getAttribute?.("data-profile") ?? _i18nProfile;
       return;
     }
   } catch {
@@ -2499,6 +2505,7 @@ function injectI18nLoader(clientKey: string, baseUrl: string, profileOpt?: strin
   try {
     const bs = getBootstrap();
     const profile = profileOpt ?? bs?.i18nProfile ?? "en:prod";
+    _i18nProfile = profile;
     const s = document.createElement("script");
     s.src = `${baseUrl}/sdk/i18n/loader.js`;
     s.setAttribute("data-key", clientKey);
@@ -3112,6 +3119,8 @@ export {
   encodeLabelMarker,
 } from "../i18n-markers";
 import { LABEL_MARKER_RE, encodeLabelMarker } from "../i18n-markers";
+import { createI18nFormat, localeFromProfile, type I18nFormat } from "./i18n-format";
+export type { I18nFormat, I18nDateInput, I18nRelativeOptions } from "./i18n-format";
 
 export interface LabelAttrs {
   "data-label": string;
@@ -3503,10 +3512,31 @@ export interface I18nFacade {
     /** Render keys verbatim instead of resolving values (default: env==test). */
     renderKeysOnly?: boolean;
   }): void;
+  /**
+   * The active locale as a BCP 47 tag (`"ru"`, `"pt-BR"`): the one the loader
+   * installed, else the SSR request's profile, else the configured profile.
+   * `null` when none is known (no loader, no profile).
+   */
   readonly locale: string | null;
+  /**
+   * Locale-bound formatters (`Intl` under the hood) that follow the active
+   * profile: `i18n.format.date(d)`, `.time`, `.number`, `.currency`, `.list`,
+   * `.relative`. Each call reads `i18n.locale` afresh, so a profile change
+   * shows on the next render — re-render on `i18n.onUpdate()`.
+   */
+  readonly format: I18nFormat;
   readonly ready: boolean;
   whenReady(opts?: { timeoutMs?: number }): Promise<void>;
   onUpdate(cb: () => void): () => void;
+}
+
+function _activeLocale(): string | null {
+  if (typeof window !== "undefined" && window.i18n?.locale) return window.i18n.locale;
+  if (typeof window === "undefined") {
+    const store = getSSRI18nStore();
+    if (store?.locale) return store.locale;
+  }
+  return localeFromProfile(_i18nProfile ?? getBootstrap()?.i18nProfile);
 }
 
 export const i18n: I18nFacade = {
@@ -3612,9 +3642,9 @@ export const i18n: I18nFacade = {
     setI18nRenderKeysOnly(opts.renderKeysOnly);
   },
   get locale(): string | null {
-    if (typeof window !== "undefined" && window.i18n) return window.i18n.locale;
-    return null;
+    return _activeLocale();
   },
+  format: createI18nFormat(() => _activeLocale()),
   get ready(): boolean {
     if (typeof window !== "undefined" && window.i18n) return Boolean(window.i18n.locale);
     return false;

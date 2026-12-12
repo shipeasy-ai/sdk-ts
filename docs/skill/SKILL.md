@@ -99,6 +99,15 @@ i18n.t("cart.count", "{{count}} items", { count: cart.length });
 // or an ICU block: "{count, plural, one {# item} other {# items}}"
 ```
 
+Format dates, numbers and lists through `i18n.format` — `date` / `time` /
+`number` / `currency` / `list` / `relative` — never `toLocaleString(undefined)`
+or a hand-picked locale: they follow the active profile's locale (`i18n.locale`).
+
+```ts
+i18n.format.date(order.createdAt, { dateStyle: "medium" });
+i18n.format.currency(total, "EUR");
+i18n.format.relative(comment.createdAt); // "3 days ago"
+```
 In an SPA the deferred loader runs after your modules: `await
 i18n.whenReady({ timeoutMs: 1500 })` before mounting / `hydrateRoot`, and
 re-render on `i18n.onUpdate(cb)` (it fires on the first install too), or the
