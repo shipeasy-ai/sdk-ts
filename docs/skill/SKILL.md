@@ -94,7 +94,9 @@ init), then render with `i18n.t`:
 ```ts
 import { i18n } from "@shipeasy/sdk/client";
 i18n.t("checkout.cta", "Place order");
-i18n.t("cart.count", "{count} items", { count: cart.length });
+i18n.t("cart.count", "{{count}} items", { count: cart.length });
+// plurals: { count } selects key.one/.few/.many/.other (Intl.PluralRules),
+// or an ICU block: "{count, plural, one {# item} other {# items}}"
 ```
 
 In an SPA the deferred loader runs after your modules: `await
