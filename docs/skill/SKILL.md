@@ -97,6 +97,11 @@ i18n.t("checkout.cta", "Place order");
 i18n.t("cart.count", "{count} items", { count: cart.length });
 ```
 
+In an SPA the deferred loader runs after your modules: `await
+i18n.whenReady({ timeoutMs: 1500 })` before mounting / `hydrateRoot`, and
+re-render on `i18n.onUpdate(cb)` (it fires on the first install too), or the
+first render shows the fallbacks.
+
 Full reference: <https://shipeasy-ai.github.io/sdk-ts/pages/i18n.md> · snippets
 <https://shipeasy-ai.github.io/sdk-ts/snippets/i18n/setup.md> ·
 <https://shipeasy-ai.github.io/sdk-ts/snippets/i18n/render.md>
