@@ -10,4 +10,7 @@ import { i18n } from "@shipeasy/sdk/client";
 //   variables — optional {{var}} interpolation values
 i18n.t("checkout.cta", "Place order");
 i18n.t("cart.count", "{{count}} items", { count: cart.length }); // variables
+// plurals: count picks key.one / .few / .many / .other per locale,
+// or an ICU block in the value/fallback
+i18n.t("q.count", "{count, plural, one {# question} other {# questions}}", { count: n });
 ```
