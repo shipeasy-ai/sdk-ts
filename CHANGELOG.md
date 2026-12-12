@@ -15,6 +15,9 @@ documented, and before the loader installs `window.i18n` it reports the
 configured profile's language (`ru` for `ru:prod`) instead of `null`; during SSR
 it reports the request's profile.
 
+9.6.0 was published from the commit before this change merged, so its
+`I18nFacade` has no `format`; this is the first release that carries it.
+
 ## 9.6.0 (2026-12-12)
 
 ### SPAs can translate their first render (shipeasy ops #739)
