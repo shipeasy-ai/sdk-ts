@@ -1,5 +1,23 @@
 # Changelog
 
+## 9.8.0 (2026-12-13)
+
+### ICU select, selectordinal, number and date in `i18n.t()`
+
+`t()` rendered `{{name}}` and ICU `plural` blocks only, so copy migrated from
+react-intl, FormatJS or Lingui showed raw `{gender, select, …}` text. Values and
+fallbacks now render the ICU subset `{name}`, `{n, number[, integer|percent]}`,
+`{d, date|time[, style]}`, `plural` (now with `offset:k`), `selectordinal` and
+`select`, nested to any depth. `#` is now formatted in the locale (`1,200`, not
+`1200`). `I18nVariables` accepts a `Date`.
+
+The CDN loader's `window.i18n.t` renders the same subset and marks itself with
+`window.i18n.icu`; with that loader the SDK uses its output as-is rather than
+formatting a second time, so braces inside a variable's value are never parsed.
+With an older loader the SDK formats on top as before. Both implementations are
+pinned to one set of golden vectors (`src/__tests__/fixtures/i18n-message-vectors.json`,
+vendored from the shipeasy monorepo).
+
 ## 9.7.0 (2026-12-12)
 
 ### Locale-aware formatting that follows the active i18n profile (shipeasy ops #743)

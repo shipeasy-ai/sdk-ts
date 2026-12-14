@@ -97,6 +97,8 @@ i18n.t("checkout.cta", "Place order");
 i18n.t("cart.count", "{{count}} items", { count: cart.length });
 // plurals: { count } selects key.one/.few/.many/.other (Intl.PluralRules),
 // or an ICU block: "{count, plural, one {# item} other {# items}}"
+// ICU also: {n, number[, integer|percent]}, {d, date|time}, {n, selectordinal, …},
+// {g, select, … other {…}}, {name}. Same output on server SDKs and the CDN loader
 ```
 
 Format dates, numbers and lists through `i18n.format` — `date` / `time` /

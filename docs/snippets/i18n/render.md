@@ -7,12 +7,16 @@ import { i18n } from "@shipeasy/sdk/client";
 //   key       — the translation key
 //   fallback  — source string shown until the loader resolves (and the
 //               extractable default)
-//   variables — optional {{var}} interpolation values
+//   variables — optional values for {{var}} / {var} and ICU arguments
 i18n.t("checkout.cta", "Place order");
 i18n.t("cart.count", "{{count}} items", { count: cart.length }); // variables
 // plurals: count picks key.one / .few / .many / .other per locale,
 // or an ICU block in the value/fallback
 i18n.t("q.count", "{count, plural, one {# question} other {# questions}}", { count: n });
+// ICU select / selectordinal / number / date work in values and fallbacks
+i18n.t("reply", "{gender, select, female {She} other {They}} replied", { gender });
+i18n.t("rank", "{n, selectordinal, one {#st} two {#nd} few {#rd} other {#th}}", { n: rank });
+i18n.t("due", "Due {d, date}", { d: task.dueAt });
 ```
 
 Format dates, numbers and lists in the active profile's locale with `i18n.format`:

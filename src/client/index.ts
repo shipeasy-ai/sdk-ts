@@ -57,13 +57,15 @@ declare global {
       ready: (cb: () => void) => void;
       on: (event: "update", cb: () => void) => () => void;
       locale: string | null;
+      /** Set by a loader whose t() formats ICU messages (and suffix-key plurals) itself. */
+      icu?: number;
     };
   }
 }
 
 // Reported as `sdk_version` on every see() event. Keep equal to package.json
 // `version` — src/__tests__/version.test.ts fails the build when they drift.
-export const version = "9.7.0";
+export const version = "9.8.0";
 
 // ---- Types ----
 
@@ -3120,6 +3122,7 @@ export {
 } from "../i18n-markers";
 import { LABEL_MARKER_RE, encodeLabelMarker } from "../i18n-markers";
 import { createI18nFormat, localeFromProfile, type I18nFormat } from "./i18n-format";
+import { formatMessage, pluralCategory } from "./i18n-message";
 export type { I18nFormat, I18nDateInput, I18nRelativeOptions } from "./i18n-format";
 
 export interface LabelAttrs {
@@ -3218,7 +3221,12 @@ function isEditLabelsMode(): boolean {
   return typeof fb === "boolean" ? fb : false;
 }
 
-export type I18nVariables = Record<string, string | number | null | undefined>;
+/**
+ * Values for a message's arguments. A `Date` (or epoch ms / ISO string) feeds
+ * `{d, date}` / `{d, time}`; numbers feed `{n, number}`, plural and
+ * selectordinal; anything feeds `{name}`, `{{name}}` and select.
+ */
+export type I18nVariables = Record<string, string | number | Date | null | undefined>;
 export type I18nTagRenderer = (content: string) => unknown;
 export type I18nRichComponents = Record<string, I18nTagRenderer>;
 
@@ -3243,25 +3251,14 @@ declare const __i18nStringBrand: unique symbol;
 export type I18nKey = string & { readonly [__i18nKeyBrand]?: never };
 export type I18nString = string & { readonly [__i18nStringBrand]?: never };
 
-// Hoisted so the RegExp object isn't re-allocated per call. Used only with
-// String.prototype.replace, which resets lastIndex around each call, so reusing
-// this global-flag instance is safe (no stateful .exec reentrancy here).
-const _INTERP_RE = /\{\{(\w+)\}\}/g;
-
-function interpolate(raw: string, variables?: I18nVariables): string {
-  // Fast path: no variables, or the string has no `{{` token at all — skip the
-  // regex engine entirely. Most labels carry no placeholder, and indexOf is a
-  // cheap native scan versus compiling/running the pattern on every render.
-  if (!variables || raw.indexOf("{{") === -1) return raw;
-  return raw.replace(_INTERP_RE, (placeholder, k) => {
-    const v = variables[k];
-    return v != null ? String(v) : placeholder;
-  });
-}
-
-// ---- Plurals ----
+// ---- Messages ----
 //
-// Two ways to pluralize, both keyed off `variables.count` (a finite number):
+// Every value and fallback renders through formatMessage (./i18n-message):
+// `{{name}}` / `{name}` interpolation plus ICU number, date, time, plural,
+// selectordinal and select arguments — the same subset, with the same output,
+// as the CDN loader's window.i18n.t and the server SDKs.
+//
+// Plurals work two ways, both keyed off `variables.count` for suffix keys:
 //
 //   1. Suffix keys — `t("q.count", "{{count}} questions", { count })` first
 //      looks up `q.count.<category>` (category from Intl.PluralRules for the
@@ -3270,98 +3267,10 @@ function interpolate(raw: string, variables?: I18nVariables): string {
 //   2. ICU plural blocks inside any value or fallback —
 //      `{count, plural, =0 {none} one {# question} other {# questions}}`.
 //      `#` is the count; `=N` exact matches win over the category.
-//
-// Both work with no dashboard/storage change: suffix keys are ordinary keys and
-// ICU text is an ordinary string value.
-
-const _pluralRulesCache = new Map<string, Intl.PluralRules>();
-
-function _pluralCategory(locale: string | null | undefined, n: number): string {
-  const loc = (locale || "en").split(":")[0] || "en";
-  let rules = _pluralRulesCache.get(loc);
-  if (!rules) {
-    try {
-      rules = new Intl.PluralRules(loc);
-    } catch {
-      // Unknown/malformed locale tag — English rules beat throwing in render.
-      rules = new Intl.PluralRules("en");
-    }
-    _pluralRulesCache.set(loc, rules);
-  }
-  return rules.select(n);
-}
 
 function _pluralCount(variables?: I18nVariables): number | undefined {
   const c = variables?.count;
   return typeof c === "number" && Number.isFinite(c) ? c : undefined;
-}
-
-// Read a balanced `{...}` starting at `open` (which must be `{`). Returns the
-// inner text and the index just past the closing brace, or null if unbalanced.
-function _readBraced(s: string, open: number): { body: string; end: number } | null {
-  let depth = 0;
-  for (let i = open; i < s.length; i++) {
-    const ch = s[i];
-    if (ch === "{") depth++;
-    else if (ch === "}") {
-      depth--;
-      if (depth === 0) return { body: s.slice(open + 1, i), end: i + 1 };
-    }
-  }
-  return null;
-}
-
-const _ICU_PLURAL_HEAD_RE = /\{\s*(\w+)\s*,\s*plural\s*,/g;
-
-/**
- * Expand ICU `{var, plural, …}` blocks. Blocks whose variable isn't a finite
- * number, or that don't parse, are left verbatim.
- */
-function _formatPlurals(
-  text: string,
-  variables: I18nVariables | undefined,
-  locale: string | null | undefined,
-): string {
-  if (!variables || text.indexOf("plural") === -1) return text;
-  let out = "";
-  let last = 0;
-  _ICU_PLURAL_HEAD_RE.lastIndex = 0;
-  let m: RegExpExecArray | null;
-  while ((m = _ICU_PLURAL_HEAD_RE.exec(text)) !== null) {
-    const start = m.index;
-    const block = _readBraced(text, start);
-    const v = variables[m[1]];
-    if (!block || typeof v !== "number" || !Number.isFinite(v)) continue;
-    // Parse `selector {branch}` pairs after the `var, plural,` head.
-    const branches = new Map<string, string>();
-    const spec = block.body.slice(m[0].length - 1);
-    let i = 0;
-    let ok = true;
-    while (i < spec.length) {
-      while (i < spec.length && /\s/.test(spec[i])) i++;
-      if (i >= spec.length) break;
-      const selStart = i;
-      while (i < spec.length && spec[i] !== "{" && !/\s/.test(spec[i])) i++;
-      const selector = spec.slice(selStart, i);
-      while (i < spec.length && /\s/.test(spec[i])) i++;
-      const br = spec[i] === "{" ? _readBraced(spec, i) : null;
-      if (!selector || !br) {
-        ok = false;
-        break;
-      }
-      branches.set(selector, br.body);
-      i = br.end;
-    }
-    if (!ok) continue;
-    const chosen =
-      branches.get(`=${v}`) ?? branches.get(_pluralCategory(locale, v)) ?? branches.get("other");
-    if (chosen === undefined) continue;
-    out +=
-      text.slice(last, start) + _formatPlurals(chosen, variables, locale).replace(/#/g, String(v));
-    last = block.end;
-    _ICU_PLURAL_HEAD_RE.lastIndex = block.end;
-  }
-  return last === 0 ? text : out + text.slice(last);
 }
 
 function _currentI18nLocale(): string | null {
@@ -3457,11 +3366,18 @@ function _parseRichText(text: string, components: I18nRichComponents): unknown {
  * sites never need to null-check.
  */
 function _resolveTranslation(key: string, variables?: I18nVariables): string | undefined {
+  // A loader that formats messages itself (window.i18n.icu) also resolves
+  // suffix keys: one call, and its output is final — formatting it again would
+  // re-parse braces that came from variable values.
+  if (_loaderFormats()) {
+    const v = window.i18n!.t(key, variables as Record<string, string | number> | undefined);
+    return v === key ? undefined : v;
+  }
   // Plural suffix keys: with a numeric `count`, prefer `key.<category>` then
-  // `key.other` before the bare key (see "Plurals" above).
+  // `key.other` before the bare key (see "Messages" above).
   const n = _pluralCount(variables);
   if (n !== undefined) {
-    const cat = _pluralCategory(_currentI18nLocale(), n);
+    const cat = pluralCategory(_currentI18nLocale(), n);
     const candidates = cat === "other" ? [`${key}.other`] : [`${key}.${cat}`, `${key}.other`];
     for (const k of candidates) {
       const v = _resolveTranslationExact(k, variables);
@@ -3471,23 +3387,29 @@ function _resolveTranslation(key: string, variables?: I18nVariables): string | u
   return _resolveTranslationExact(key, variables);
 }
 
-/** Interpolate a fallback string, expanding any ICU plural blocks. */
+function _loaderFormats(): boolean {
+  return typeof window !== "undefined" && Boolean(window.i18n?.icu);
+}
+
+/** Render a fallback string as a message. */
 function _renderFallback(fallback: string, variables?: I18nVariables): string {
-  return _formatPlurals(interpolate(fallback, variables), variables, _currentI18nLocale());
+  return formatMessage(fallback, variables, _currentI18nLocale());
 }
 
 function _resolveTranslationExact(key: string, variables?: I18nVariables): string | undefined {
   const v = _lookupTranslation(key, variables);
-  return v === undefined ? undefined : _formatPlurals(v, variables, _currentI18nLocale());
+  return v === undefined ? undefined : formatMessage(v, variables, _currentI18nLocale());
 }
 
+// The raw value of `key`. An older loader's t() already substituted
+// `{{name}}`; formatMessage leaves that text alone and expands the rest.
 function _lookupTranslation(key: string, variables?: I18nVariables): string | undefined {
   if (typeof window !== "undefined" && window.i18n) {
     const v = window.i18n.t(key, variables as Record<string, string | number> | undefined);
     return v === key ? undefined : v;
   }
   const store = getSSRI18nStore();
-  if (store?.strings[key]) return interpolate(store.strings[key], variables);
+  if (store?.strings[key]) return store.strings[key];
   return undefined;
 }
 

@@ -17,7 +17,7 @@ export function encodeLabelMarker(
   value: string,
   // Structural mirror of the client's `I18nVariables` alias (kept inline so
   // this module has zero imports from src/client).
-  variables?: Record<string, string | number | null | undefined>,
+  variables?: Record<string, string | number | Date | null | undefined>,
 ): string {
   const varsJson = variables && Object.keys(variables).length > 0 ? JSON.stringify(variables) : "";
   return `${LABEL_MARKER_START}${key}${LABEL_MARKER_SEP}${varsJson}${LABEL_MARKER_SEP}${value}${LABEL_MARKER_END}`;

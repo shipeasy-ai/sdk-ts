@@ -1,0 +1,459 @@
+{
+  "version": 1,
+  "about": "Golden vectors for i18n message formatting. Every renderer (sdk-ts i18n.t, the CDN loader's window.i18n.t, each server SDK's t) must turn `message` + `vars` in `locale` into exactly `expected`. Canonical copy: shipeasy packages/core/src/i18n/__fixtures__/message-vectors.json; SDKs vendor it byte-for-byte (drift-checked by packages/core/src/i18n/__tests__/message-vectors-vendored.test.ts). Dates are ISO strings at midday UTC so the local time zone never moves the day; time-of-day output is time-zone dependent and therefore not covered here.",
+  "cases": [
+    {
+      "name": "plain text untouched",
+      "locale": "en",
+      "message": "Hello world",
+      "vars": {},
+      "expected": "Hello world"
+    },
+    {
+      "name": "legacy double-brace",
+      "locale": "en",
+      "message": "Hi {{name}}",
+      "vars": { "name": "Ann" },
+      "expected": "Hi Ann"
+    },
+    {
+      "name": "legacy missing var stays verbatim",
+      "locale": "en",
+      "message": "Hi {{name}}",
+      "vars": {},
+      "expected": "Hi {{name}}"
+    },
+    {
+      "name": "legacy null var stays verbatim",
+      "locale": "en",
+      "message": "Hi {{name}}",
+      "vars": { "name": null },
+      "expected": "Hi {{name}}"
+    },
+    {
+      "name": "simple argument",
+      "locale": "en",
+      "message": "Hi {name}!",
+      "vars": { "name": "Ann" },
+      "expected": "Hi Ann!"
+    },
+    {
+      "name": "simple argument number is not locale-formatted",
+      "locale": "en",
+      "message": "{n} items",
+      "vars": { "n": 1000 },
+      "expected": "1000 items"
+    },
+    {
+      "name": "simple argument missing stays verbatim",
+      "locale": "en",
+      "message": "Hi {name}!",
+      "vars": {},
+      "expected": "Hi {name}!"
+    },
+    {
+      "name": "variable values are never parsed",
+      "locale": "en",
+      "message": "Hi {name}",
+      "vars": { "name": "{other} {{x}}", "other": "no", "x": "no" },
+      "expected": "Hi {other} {{x}}"
+    },
+    {
+      "name": "non-argument braces are literal",
+      "locale": "en",
+      "message": "Body: {\"a\": 1} and { } and {",
+      "vars": { "a": 1 },
+      "expected": "Body: {\"a\": 1} and { } and {"
+    },
+    {
+      "name": "unknown argument type stays verbatim",
+      "locale": "en",
+      "message": "{n, spellout} left",
+      "vars": { "n": 3 },
+      "expected": "{n, spellout} left"
+    },
+    {
+      "name": "apostrophes are plain text",
+      "locale": "en",
+      "message": "Don't '{name}'",
+      "vars": { "name": "Ann" },
+      "expected": "Don't 'Ann'"
+    },
+    {
+      "name": "hash outside plural is literal",
+      "locale": "en",
+      "message": "Item #{n}",
+      "vars": { "n": 4 },
+      "expected": "Item #4"
+    },
+
+    {
+      "name": "number en grouping",
+      "locale": "en",
+      "message": "{n, number} users",
+      "vars": { "n": 1234567.5 },
+      "expected": "1,234,567.5 users"
+    },
+    {
+      "name": "number de grouping",
+      "locale": "de",
+      "message": "{n, number} Nutzer",
+      "vars": { "n": 1234567.5 },
+      "expected": "1.234.567,5 Nutzer"
+    },
+    {
+      "name": "number ru grouping",
+      "locale": "ru",
+      "message": "{n, number}",
+      "vars": { "n": 1234567.5 },
+      "expected": "1\u00a0234\u00a0567,5"
+    },
+    {
+      "name": "number from numeric string",
+      "locale": "en",
+      "message": "{n, number}",
+      "vars": { "n": "2500" },
+      "expected": "2,500"
+    },
+    {
+      "name": "number integer style",
+      "locale": "en",
+      "message": "{n, number, integer}",
+      "vars": { "n": 1234.6 },
+      "expected": "1,235"
+    },
+    {
+      "name": "number percent style",
+      "locale": "en",
+      "message": "{p, number, percent} done",
+      "vars": { "p": 0.25 },
+      "expected": "25% done"
+    },
+    {
+      "name": "number non-numeric stays verbatim",
+      "locale": "en",
+      "message": "{n, number}",
+      "vars": { "n": "lots" },
+      "expected": "{n, number}"
+    },
+    {
+      "name": "number missing stays verbatim",
+      "locale": "en",
+      "message": "{n, number}",
+      "vars": {},
+      "expected": "{n, number}"
+    },
+
+    {
+      "name": "date en default",
+      "locale": "en",
+      "message": "Due {d, date}",
+      "vars": { "d": "2026-03-05T12:00:00Z" },
+      "expected": "Due 3/5/2026"
+    },
+    {
+      "name": "date de default",
+      "locale": "de",
+      "message": "Fällig {d, date}",
+      "vars": { "d": "2026-03-05T12:00:00Z" },
+      "expected": "Fällig 5.3.2026"
+    },
+    {
+      "name": "date ru default",
+      "locale": "ru",
+      "message": "{d, date}",
+      "vars": { "d": "2026-03-05T12:00:00Z" },
+      "expected": "05.03.2026"
+    },
+    {
+      "name": "date fr default",
+      "locale": "fr",
+      "message": "{d, date}",
+      "vars": { "d": "2026-03-05T12:00:00Z" },
+      "expected": "05/03/2026"
+    },
+    {
+      "name": "date unparseable stays verbatim",
+      "locale": "en",
+      "message": "{d, date}",
+      "vars": { "d": "not a date" },
+      "expected": "{d, date}"
+    },
+
+    {
+      "name": "plural en one",
+      "locale": "en",
+      "message": "{count, plural, one {# file} other {# files}}",
+      "vars": { "count": 1 },
+      "expected": "1 file"
+    },
+    {
+      "name": "plural en other",
+      "locale": "en",
+      "message": "{count, plural, one {# file} other {# files}}",
+      "vars": { "count": 5 },
+      "expected": "5 files"
+    },
+    {
+      "name": "plural exact match wins",
+      "locale": "en",
+      "message": "{count, plural, =0 {no files} one {# file} other {# files}}",
+      "vars": { "count": 0 },
+      "expected": "no files"
+    },
+    {
+      "name": "plural hash is locale-formatted",
+      "locale": "en",
+      "message": "{count, plural, one {# file} other {# files}}",
+      "vars": { "count": 1200 },
+      "expected": "1,200 files"
+    },
+    {
+      "name": "plural hash locale-formatted de",
+      "locale": "de",
+      "message": "{count, plural, one {# Datei} other {# Dateien}}",
+      "vars": { "count": 1200 },
+      "expected": "1.200 Dateien"
+    },
+    {
+      "name": "plural ru one",
+      "locale": "ru",
+      "message": "{n, plural, one {# вопрос} few {# вопроса} many {# вопросов} other {# вопроса}}",
+      "vars": { "n": 21 },
+      "expected": "21 вопрос"
+    },
+    {
+      "name": "plural ru few",
+      "locale": "ru",
+      "message": "{n, plural, one {# вопрос} few {# вопроса} many {# вопросов} other {# вопроса}}",
+      "vars": { "n": 3 },
+      "expected": "3 вопроса"
+    },
+    {
+      "name": "plural ru many",
+      "locale": "ru",
+      "message": "{n, plural, one {# вопрос} few {# вопроса} many {# вопросов} other {# вопроса}}",
+      "vars": { "n": 11 },
+      "expected": "11 вопросов"
+    },
+    {
+      "name": "plural ru fraction is other",
+      "locale": "ru",
+      "message": "{n, plural, one {# вопрос} few {# вопроса} many {# вопросов} other {# вопроса}}",
+      "vars": { "n": 1.5 },
+      "expected": "1,5 вопроса"
+    },
+    {
+      "name": "plural fr zero is one",
+      "locale": "fr",
+      "message": "{n, plural, one {# fichier} other {# fichiers}}",
+      "vars": { "n": 0 },
+      "expected": "0 fichier"
+    },
+    {
+      "name": "plural profile-style locale",
+      "locale": "ru:prod",
+      "message": "{n, plural, one {# вопрос} few {# вопроса} many {# вопросов} other {# вопроса}}",
+      "vars": { "n": 5 },
+      "expected": "5 вопросов"
+    },
+    {
+      "name": "plural unknown locale uses English",
+      "locale": "not a locale!!",
+      "message": "{n, plural, one {one} other {other}}",
+      "vars": { "n": 1 },
+      "expected": "one"
+    },
+    {
+      "name": "plural falls back to other",
+      "locale": "ru",
+      "message": "{n, plural, one {# вопрос} other {# вопросов}}",
+      "vars": { "n": 3 },
+      "expected": "3 вопросов"
+    },
+    {
+      "name": "plural no matching branch stays verbatim",
+      "locale": "en",
+      "message": "{n, plural, one {# file}}",
+      "vars": { "n": 2 },
+      "expected": "{n, plural, one {# file}}"
+    },
+    {
+      "name": "plural non-number stays verbatim",
+      "locale": "en",
+      "message": "{n, plural, one {# file} other {# files}}",
+      "vars": { "n": "many" },
+      "expected": "{n, plural, one {# file} other {# files}}"
+    },
+    {
+      "name": "plural numeric string is a number",
+      "locale": "en",
+      "message": "{n, plural, one {# file} other {# files}}",
+      "vars": { "n": "1" },
+      "expected": "1 file"
+    },
+    {
+      "name": "plural missing var stays verbatim",
+      "locale": "en",
+      "message": "You have {n, plural, one {# file} other {# files}}",
+      "vars": {},
+      "expected": "You have {n, plural, one {# file} other {# files}}"
+    },
+    {
+      "name": "plural unbalanced stays verbatim",
+      "locale": "en",
+      "message": "{n, plural, one {# file} other {# files}",
+      "vars": { "n": 2 },
+      "expected": "{n, plural, one {# file} other {# files}"
+    },
+    {
+      "name": "plural offset",
+      "locale": "en",
+      "message": "{n, plural, offset:1 =0 {nobody} =1 {just {host}} one {{host} and # other} other {{host} and # others}}",
+      "vars": { "n": 3, "host": "Ann" },
+      "expected": "Ann and 2 others"
+    },
+    {
+      "name": "plural offset exact match uses raw value",
+      "locale": "en",
+      "message": "{n, plural, offset:1 =0 {nobody} =1 {just {host}} one {{host} and # other} other {{host} and # others}}",
+      "vars": { "n": 1, "host": "Ann" },
+      "expected": "just Ann"
+    },
+    {
+      "name": "plural offset category uses offset value",
+      "locale": "en",
+      "message": "{n, plural, offset:1 =0 {nobody} =1 {just {host}} one {{host} and # other} other {{host} and # others}}",
+      "vars": { "n": 2, "host": "Ann" },
+      "expected": "Ann and 1 other"
+    },
+    {
+      "name": "nested plural hash is innermost",
+      "locale": "en",
+      "message": "{a, plural, one {# app with {b, plural, one {# key} other {# keys}}} other {# apps with {b, plural, one {# key} other {# keys}}}}",
+      "vars": { "a": 2, "b": 1 },
+      "expected": "2 apps with 1 key"
+    },
+    {
+      "name": "legacy interpolation inside a branch",
+      "locale": "en",
+      "message": "{{name}}: {count, plural, one {{{count}} file} other {# files}}",
+      "vars": { "name": "Ann", "count": 1 },
+      "expected": "Ann: 1 file"
+    },
+
+    {
+      "name": "selectordinal en",
+      "locale": "en",
+      "message": "{n, selectordinal, one {#st} two {#nd} few {#rd} other {#th}}",
+      "vars": { "n": 1 },
+      "expected": "1st"
+    },
+    {
+      "name": "selectordinal en 2",
+      "locale": "en",
+      "message": "{n, selectordinal, one {#st} two {#nd} few {#rd} other {#th}}",
+      "vars": { "n": 22 },
+      "expected": "22nd"
+    },
+    {
+      "name": "selectordinal en 3",
+      "locale": "en",
+      "message": "{n, selectordinal, one {#st} two {#nd} few {#rd} other {#th}}",
+      "vars": { "n": 103 },
+      "expected": "103rd"
+    },
+    {
+      "name": "selectordinal en teens",
+      "locale": "en",
+      "message": "{n, selectordinal, one {#st} two {#nd} few {#rd} other {#th}}",
+      "vars": { "n": 12 },
+      "expected": "12th"
+    },
+    {
+      "name": "selectordinal en 11",
+      "locale": "en",
+      "message": "{n, selectordinal, one {#st} two {#nd} few {#rd} other {#th}}",
+      "vars": { "n": 111 },
+      "expected": "111th"
+    },
+    {
+      "name": "selectordinal ru is other",
+      "locale": "ru",
+      "message": "{n, selectordinal, other {#-й}}",
+      "vars": { "n": 3 },
+      "expected": "3-й"
+    },
+    {
+      "name": "selectordinal fr one",
+      "locale": "fr",
+      "message": "{n, selectordinal, one {#er} other {#e}}",
+      "vars": { "n": 1 },
+      "expected": "1er"
+    },
+    {
+      "name": "selectordinal fr other",
+      "locale": "fr",
+      "message": "{n, selectordinal, one {#er} other {#e}}",
+      "vars": { "n": 2 },
+      "expected": "2e"
+    },
+
+    {
+      "name": "select match",
+      "locale": "en",
+      "message": "{g, select, female {She} male {He} other {They}} replied",
+      "vars": { "g": "female" },
+      "expected": "She replied"
+    },
+    {
+      "name": "select other",
+      "locale": "en",
+      "message": "{g, select, female {She} male {He} other {They}} replied",
+      "vars": { "g": "robot" },
+      "expected": "They replied"
+    },
+    {
+      "name": "select number value matches its string",
+      "locale": "en",
+      "message": "{tier, select, 1 {Gold} other {Basic}}",
+      "vars": { "tier": 1 },
+      "expected": "Gold"
+    },
+    {
+      "name": "select no other stays verbatim",
+      "locale": "en",
+      "message": "{g, select, female {She}}",
+      "vars": { "g": "male" },
+      "expected": "{g, select, female {She}}"
+    },
+    {
+      "name": "select missing var stays verbatim",
+      "locale": "en",
+      "message": "{g, select, female {She} other {They}}",
+      "vars": {},
+      "expected": "{g, select, female {She} other {They}}"
+    },
+    {
+      "name": "select inside plural keeps the plural hash",
+      "locale": "en",
+      "message": "{n, plural, one {{g, select, female {her # photo} other {their # photo}}} other {{g, select, female {her # photos} other {their # photos}}}}",
+      "vars": { "n": 3, "g": "female" },
+      "expected": "her 3 photos"
+    },
+    {
+      "name": "plural inside select",
+      "locale": "en",
+      "message": "{g, select, female {She has {n, plural, one {# cat} other {# cats}}} other {They have {n, plural, one {# cat} other {# cats}}}}",
+      "vars": { "g": "x", "n": 1 },
+      "expected": "They have 1 cat"
+    },
+    {
+      "name": "whitespace and newlines between branches",
+      "locale": "en",
+      "message": "{n, plural,\n  one {# row}\n  other {# rows}\n}",
+      "vars": { "n": 2 },
+      "expected": "2 rows"
+    }
+  ]
+}
