@@ -8,6 +8,8 @@ in vanilla JS on **both** sides — the whole grammar hangs off one import:
 import { see } from "@shipeasy/sdk/client"; // or "@shipeasy/sdk/server"
 ```
 
+> **Using modules?** Import from `@shipeasy/sdk/server/errors` / `@shipeasy/sdk/client/errors` and add `errorsModule` to `configure({ modules: [...] })` — see [Modules](./modules.md).
+
 ## Report a handled exception — `see(e)`
 
 ```ts

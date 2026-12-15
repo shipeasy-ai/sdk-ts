@@ -2,6 +2,8 @@
 
 A flag (a.k.a. a **gate**) evaluates to a `boolean` for a given user.
 
+> **Using modules?** Import from `@shipeasy/sdk/server/flags` / `@shipeasy/sdk/client/flags` and add `flagsModule` to `configure({ modules: [...] })` — see [Modules](./modules.md). The flags module also covers configs and kill switches.
+
 ## Read a flag
 
 Configure once at startup, then bind the user and read:

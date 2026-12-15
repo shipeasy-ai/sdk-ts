@@ -59,6 +59,25 @@ snippets <https://shipeasy-ai.github.io/sdk-ts/snippets/release/flags.md> ·
 <https://shipeasy-ai.github.io/sdk-ts/snippets/release/configs.md> ·
 <https://shipeasy-ai.github.io/sdk-ts/snippets/release/killswitches.md>
 
+## Modules — import only what you use
+
+`@shipeasy/sdk/server` and `@shipeasy/sdk/client` carry every module. To bundle
+less, import the `…/core` entry plus the modules you need and list them:
+
+```ts
+import { configure, Client } from "@shipeasy/sdk/server/core";   // or /client/core
+import { flagsModule } from "@shipeasy/sdk/server/flags";          // flags + configs + kill switches
+import { errorsModule, see } from "@shipeasy/sdk/server/errors";   // see()
+
+configure({ apiKey: process.env.SHIPEASY_SERVER_KEY!, modules: [flagsModule, errorsModule] });
+```
+
+Modules: `flagsModule`, `experimentsModule`, `eventsModule` (track), `errorsModule`
+(see), `i18nModule`, and browser-only `bugReportsModule`
+(`@shipeasy/sdk/client/bug-reports`: `submitPublicBug` / `submitPublicFeature`).
+A read whose module is missing warns once and returns its default; `override*`
+test helpers throw. Reference: <https://shipeasy-ai.github.io/sdk-ts/pages/modules.md>
+
 ## Experiments + track (Client-only, end to end)
 
 ```ts

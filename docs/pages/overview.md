@@ -53,6 +53,7 @@ everywhere you evaluate.
 | --- | --- |
 | [Installation](./installation.md) | install command, runtime versions, import lines |
 | [Configuration](./configuration.md) | `configure()`, `attributes`, env vars, SSR bootstrap |
+| [Modules](./modules.md) | import only the modules you use (`modules: [...]`) |
 | [Flags](./flags.md) | `getFlag`, `getFlagDetail`, defaults |
 | [Configs](./configs.md) | `getConfig` typed values + defaults |
 | [Kill switches](./killswitches.md) | `getKillswitch` semantics |

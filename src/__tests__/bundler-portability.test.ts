@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { build } from "vite";
@@ -56,12 +56,23 @@ describe("bundler portability", () => {
   }, 180_000);
 
   it("keeps the next/headers specifier unanalysable in the emitted bundle", () => {
-    for (const file of ["dist/server/index.mjs", "dist/server/index.js"]) {
-      const code = readFileSync(resolve(root, file), "utf8");
-      expect(code, `${file} lost the split specifier`).toContain('import("next" + "/headers")');
-      expect(code, `${file} has a foldable next/headers literal`).not.toContain(
-        'import("next/headers")',
-      );
+    // The server build is code-split, so the import lives in a shared chunk:
+    // check every emitted file, per format.
+    for (const ext of [".mjs", ".js"]) {
+      const files = readdirSync(resolve(root, "dist/server")).filter((f) => f.endsWith(ext));
+      const codes = files.map((f) => readFileSync(resolve(root, "dist/server", f), "utf8"));
+      // CJS code-splitting lowers the dynamic import to require(); the split
+      // concatenation is what matters either way.
+      const split = ext === ".mjs" ? ['import("next" + "/headers")'] : ['import("next" + "/headers")', 'require("next" + "/headers")'];
+      expect(
+        codes.some((c) => split.some((s) => c.includes(s))),
+        `no ${ext} file carries the split specifier`,
+      ).toBe(true);
+      for (const [i, code] of codes.entries()) {
+        expect(code, `${files[i]} has a foldable next/headers literal`).not.toMatch(
+          /(import|require)\("next\/headers"\)/,
+        );
+      }
     }
   });
 

@@ -44,7 +44,7 @@ The runtime index. Keep it valid JSON and in sync with the files on disk:
 - `pages` — map of page key → path. The **keys are a fixed vocabulary shared
   across all SDKs**: `overview, installation, configuration, flags, configs,
   killswitches, experiments, i18n, error-reporting, testing, openfeature,
-  advanced`. Don't rename keys.
+  advanced, modules`. Don't rename keys.
 - `snippets` — nested `{ group: { leaf: path } }`. Groups: `release`
   (flags/configs/killswitches/experiments), `metrics` (track), `i18n`
   (setup/render), `ops` (see). Adding a snippet = add the file **and** its

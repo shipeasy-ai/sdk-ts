@@ -1,7 +1,7 @@
 {
   "name": "@shipeasy/sdk",
-  "version": "9.8.0",
-  "description": "Shipeasy SDK — feature gates, runtime configs, experiments, and metrics for the Shipeasy hosted service.",
+  "version": "9.9.0",
+  "description": "Shipeasy SDK \u2014 feature gates, runtime configs, experiments, and metrics for the Shipeasy hosted service.",
   "license": "SEE LICENSE IN LICENSE",
   "homepage": "https://shipeasy.ai",
   "repository": {
@@ -15,6 +15,14 @@
   "module": "./dist/server/index.mjs",
   "browser": "./dist/client/index.js",
   "react-native": "./dist/client/index.js",
+  "sideEffects": [
+    "./dist/server/index.*",
+    "./dist/client/index.*",
+    "./dist/server/i18n.*",
+    "./dist/client/i18n.*",
+    "./dist/server/chunk-*",
+    "./dist/client/chunk-*"
+  ],
   "typesVersions": {
     "*": {
       "client": [
@@ -25,6 +33,45 @@
       ],
       "devtools-contract": [
         "./dist/devtools-contract/index.d.ts"
+      ],
+      "server/core": [
+        "./dist/server/core.d.ts"
+      ],
+      "server/flags": [
+        "./dist/server/flags.d.ts"
+      ],
+      "server/experiments": [
+        "./dist/server/experiments.d.ts"
+      ],
+      "server/events": [
+        "./dist/server/events.d.ts"
+      ],
+      "server/errors": [
+        "./dist/server/errors.d.ts"
+      ],
+      "server/i18n": [
+        "./dist/server/i18n.d.ts"
+      ],
+      "client/core": [
+        "./dist/client/core.d.ts"
+      ],
+      "client/flags": [
+        "./dist/client/flags.d.ts"
+      ],
+      "client/experiments": [
+        "./dist/client/experiments.d.ts"
+      ],
+      "client/events": [
+        "./dist/client/events.d.ts"
+      ],
+      "client/errors": [
+        "./dist/client/errors.d.ts"
+      ],
+      "client/i18n": [
+        "./dist/client/i18n.d.ts"
+      ],
+      "client/bug-reports": [
+        "./dist/client/bug-reports.d.ts"
       ]
     }
   },
@@ -40,9 +87,74 @@
       "import": "./dist/server/index.mjs",
       "default": "./dist/server/index.js"
     },
+    "./server/core": {
+      "types": "./dist/server/core.d.ts",
+      "import": "./dist/server/core.mjs",
+      "default": "./dist/server/core.js"
+    },
+    "./server/flags": {
+      "types": "./dist/server/flags.d.ts",
+      "import": "./dist/server/flags.mjs",
+      "default": "./dist/server/flags.js"
+    },
+    "./server/experiments": {
+      "types": "./dist/server/experiments.d.ts",
+      "import": "./dist/server/experiments.mjs",
+      "default": "./dist/server/experiments.js"
+    },
+    "./server/events": {
+      "types": "./dist/server/events.d.ts",
+      "import": "./dist/server/events.mjs",
+      "default": "./dist/server/events.js"
+    },
+    "./server/errors": {
+      "types": "./dist/server/errors.d.ts",
+      "import": "./dist/server/errors.mjs",
+      "default": "./dist/server/errors.js"
+    },
+    "./server/i18n": {
+      "types": "./dist/server/i18n.d.ts",
+      "import": "./dist/server/i18n.mjs",
+      "default": "./dist/server/i18n.js"
+    },
     "./client": {
       "types": "./dist/client/index.d.ts",
       "default": "./dist/client/index.js"
+    },
+    "./client/core": {
+      "types": "./dist/client/core.d.ts",
+      "import": "./dist/client/core.mjs",
+      "default": "./dist/client/core.js"
+    },
+    "./client/flags": {
+      "types": "./dist/client/flags.d.ts",
+      "import": "./dist/client/flags.mjs",
+      "default": "./dist/client/flags.js"
+    },
+    "./client/experiments": {
+      "types": "./dist/client/experiments.d.ts",
+      "import": "./dist/client/experiments.mjs",
+      "default": "./dist/client/experiments.js"
+    },
+    "./client/events": {
+      "types": "./dist/client/events.d.ts",
+      "import": "./dist/client/events.mjs",
+      "default": "./dist/client/events.js"
+    },
+    "./client/errors": {
+      "types": "./dist/client/errors.d.ts",
+      "import": "./dist/client/errors.mjs",
+      "default": "./dist/client/errors.js"
+    },
+    "./client/i18n": {
+      "types": "./dist/client/i18n.d.ts",
+      "import": "./dist/client/i18n.mjs",
+      "default": "./dist/client/i18n.js"
+    },
+    "./client/bug-reports": {
+      "types": "./dist/client/bug-reports.d.ts",
+      "import": "./dist/client/bug-reports.mjs",
+      "default": "./dist/client/bug-reports.js"
     },
     "./devtools-contract": {
       "types": "./dist/devtools-contract/index.d.ts",

@@ -7,6 +7,8 @@ parameters with `assign(...).get(field, fallback)` — and on the **server** tha
 first `get()` is what auto-logs the single exposure (see
 [Exposure logging](#exposure-logging)). Record a conversion with `track`.
 
+> **Using modules?** Import from `@shipeasy/sdk/server/experiments` / `@shipeasy/sdk/client/experiments` and add `experimentsModule` to `configure({ modules: [...] })` — see [Modules](./modules.md). `track` is the events module (`eventsModule`).
+
 ## Read an experiment
 
 ```ts

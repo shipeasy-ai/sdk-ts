@@ -6,7 +6,8 @@
 // react-native, expo-*, zod, react-hook-form) never land on `@shipeasy/sdk`'s
 // peer list. What they still need is the *contract*: the globalThis bridge the
 // client Engine publishes, the capability payload shape, the override-cookie
-// format, the i18n edit-labels markers, and the see() event builders.
+// format, the i18n edit-labels markers, the see() event builders, and the public
+// bug / feature intake (`submitPublicBug` — also the client bug-reports module).
 //
 // Everything re-exported here is leaf code with no third-party imports and no
 // reference to the Engine — importing this subpath can never inline a second
@@ -20,6 +21,7 @@
 export * from "./bridge";
 export * from "./capabilities";
 export * from "./cookie-domain";
+export * from "./public-report";
 
 export * from "../i18n-markers";
 export * from "../overrides/cookie";

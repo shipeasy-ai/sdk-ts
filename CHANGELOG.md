@@ -1,5 +1,38 @@
 # Changelog
 
+## 9.9.0 (2026-12-15)
+
+### Modules: pay only for what you use
+
+The SDK is now six modules — flags (flags, configs, kill switches),
+experiments, events, errors (`see()`), i18n and, in the browser, public bug
+reports — over a small core. Import the module entries you need and list them
+in the one configure call:
+
+```ts
+import { configure } from "@shipeasy/sdk/server/core";
+import { flagsModule } from "@shipeasy/sdk/server/flags";
+import { errorsModule } from "@shipeasy/sdk/server/errors";
+
+configure({ apiKey: process.env.SHIPEASY_SERVER_KEY!, modules: [flagsModule, errorsModule] });
+```
+
+Code for a module you leave out is never bundled, and the SDK never makes its
+network calls: with only `errorsModule` there is no `/sdk/flags`,
+`/sdk/experiments` or `/sdk/evaluate` request. A read whose module is missing
+logs one warning and returns its default; a test helper whose module is missing
+(`overrideFlag`, …) throws.
+
+Entries: `@shipeasy/sdk/{server,client}/core`, `…/flags`, `…/experiments`,
+`…/events`, `…/errors`, `…/i18n`, plus `@shipeasy/sdk/client/bug-reports`.
+`@shipeasy/sdk/server` and `@shipeasy/sdk/client` stay full barrels with every
+module registered, so nothing changes for existing apps.
+
+`submitPublicBug` / `submitPublicFeature` moved from
+`@shipeasy/devtools-core` into the SDK (`@shipeasy/sdk/client/bug-reports`, and
+the `devtools-contract` seam). `@shipeasy/devtools-core` 1.4.0 re-exports them
+and now peers on `@shipeasy/sdk >=9.9.0`.
+
 ## 9.8.0 (2026-12-13)
 
 ### ICU select, selectordinal, number and date in `i18n.t()`

@@ -33,18 +33,42 @@ const unfoldNextHeaders: Plugin = {
 };
 
 export default defineConfig([
+  // Server: the all-in-one barrel plus one entry per module. `splitting` puts
+  // the shared code (core, the rules blob) in chunks every entry imports, so
+  // `/server/core` + `/server/flags` share ONE engine singleton and a module
+  // entry never inlines another module's code.
   {
-    entry: { index: "src/server/index.ts" },
+    entry: {
+      index: "src/server/index.ts",
+      core: "src/server/entry-core.ts",
+      flags: "src/server/flags.ts",
+      experiments: "src/server/experiments.ts",
+      events: "src/server/events.ts",
+      errors: "src/server/errors.ts",
+      i18n: "src/server/i18n.ts",
+    },
     outDir: "dist/server",
     format: ["cjs", "esm"],
+    splitting: true,
     dts: true,
     clean: true,
     plugins: [unfoldNextHeaders],
   },
+  // Browser: same shape, plus the bug-reports module.
   {
-    entry: { index: "src/client/index.ts" },
+    entry: {
+      index: "src/client/index.ts",
+      core: "src/client/entry-core.ts",
+      flags: "src/client/flags.ts",
+      experiments: "src/client/experiments.ts",
+      events: "src/client/events.ts",
+      errors: "src/client/errors.ts",
+      i18n: "src/client/i18n.ts",
+      "bug-reports": "src/client/bug-reports.ts",
+    },
     outDir: "dist/client",
     format: ["cjs", "esm"],
+    splitting: true,
     dts: true,
   },
   // NOTE: this package declares NO peer dependencies at all. Every integration

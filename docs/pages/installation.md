@@ -50,6 +50,19 @@ import { ShipeasyProvider } from "@shipeasy/openfeature/server";
 import { ShipeasyProvider } from "@shipeasy/openfeature/web";
 ```
 
+The two entries above carry every module. To ship only the pieces you use —
+flags, experiments, events, errors, i18n, bug reports — import the core entry
+plus those modules and list them in `modules`:
+
+```ts
+import { configure, Client } from "@shipeasy/sdk/server/core";
+import { flagsModule } from "@shipeasy/sdk/server/flags";
+
+configure({ apiKey: process.env.SHIPEASY_SERVER_KEY!, modules: [flagsModule] });
+```
+
+See [Modules](./modules.md) for the full list.
+
 > **One key per entrypoint.** The server entry takes the **server** key
 > (`configure({ apiKey })` / `shipeasy({ serverKey })`); the browser entry takes
 > the public **client** key (`configure({ clientKey })`). Never pass `clientKey`
@@ -66,6 +79,7 @@ call wins (later calls are no-ops).
 | --- | --- | --- | --- |
 | `apiKey` | server | — | **server** key (required on `@shipeasy/sdk/server`) |
 | `clientKey` | browser | — | public **client** key (required on `@shipeasy/sdk/client`) |
+| `modules` | both | every module on `/server` and `/client`; none on a `…/core` entry | the modules to run — see [Modules](./modules.md). A module you leave out fetches and answers nothing. |
 | `attributes` | both | identity | `(yourUser) => ({ user_id, anonymous_id?, ...targeting })` — runs once per `new Client(user)`. Omit ⇒ **identity** transform (you must pass the attribute bag verbatim). |
 | `poll` | server | `false` | `true` ⇒ start the **background poll** (initial fetch + periodic refresh) so rules stay fresh on a long-running server. The poll lifecycle lives inside the SDK — you never call an init method yourself. |
 | `init` | server | `true` | One-shot fire-and-forget fetch on `configure()` (serverless-friendly). Ignored when `poll: true` (the poll does the initial fetch). Set `false` only to control the first fetch yourself. |

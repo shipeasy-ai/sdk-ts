@@ -15,6 +15,7 @@
     "overview": "pages/overview.md",
     "installation": "pages/installation.md",
     "configuration": "pages/configuration.md",
+    "modules": "pages/modules.md",
     "flags": "pages/flags.md",
     "configs": "pages/configs.md",
     "killswitches": "pages/killswitches.md",

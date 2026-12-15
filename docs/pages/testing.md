@@ -7,6 +7,9 @@ should see, and is read through the ordinary `new Client(user)`. In this mode
 the rules never fetch, `track()` is a no-op, `assign()` logs no exposure, and
 telemetry is off — your tests never touch the network.
 
+On a core entry (`@shipeasy/sdk/server/core`), pass the same `modules` list you
+configure in production — see [Modules](./modules.md).
+
 ```ts
 import { configureForTesting, Client, clearOverrides } from "@shipeasy/sdk/server"; // or /client
 

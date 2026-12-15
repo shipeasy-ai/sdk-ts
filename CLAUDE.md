@@ -44,6 +44,30 @@ browser overlay's served artifact is built by the shipeasy monorepo's
 from source and aliases the `@shipeasy/*` specifiers — keep those aliases in sync
 when you add a deep import.
 
+## Modules — each feature is its own entry
+
+`src/{server,client}/` is a core (`core.ts`, public as `…/core` via
+`entry-core.ts`) plus one file per module: `flags`, `experiments`, `events`,
+`errors`, `i18n`, and client-only `bug-reports`. Shared internals are `rules.ts`
+(server: the `/sdk/flags` blob + gate evaluator) and `release.ts` (client: the
+`/sdk/evaluate` result), registered through a module's `requires`. Each module
+is a `ServerModule` / `ClientModule` descriptor (`name`, `requires`,
+`create(engine)`); the Engine delegates reads to the registered state and a
+missing module warns once and returns the default (`warnMissingModule`), while
+`override*` test helpers throw (`requireModule`).
+
+Rules:
+
+- **Core never imports a module file at runtime** (`import type` is fine). A module may import core and the shared
+  internal it `requires`, never another module. `module-isolation.test.ts`
+  bundles core + each module from `dist/` and fails when another module's code
+  leaks in — add a signature there for any new module.
+- `index.ts` per side is the full barrel: it sets `Engine.defaultModules` to all
+  modules and re-exports everything. Keep it the back-compat entry.
+- tsup builds every entry with `splitting: true`, so module entries share one
+  core chunk (one singleton). A new entry needs `tsup.config.ts`, `exports`,
+  `typesVersions`, and `sideEffects` (if it registers anything on import).
+
 ## The documented public surface (this is a contract)
 
 Users are taught exactly **two** things, and the docs must never drift from them:
