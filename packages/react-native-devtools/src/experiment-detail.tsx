@@ -17,6 +17,7 @@ import type { DevtoolsEngineBridge } from "@shipeasy/devtools-core/types";
 import { useUniverses } from "./hooks";
 import { ValueTree } from "./value-tree";
 import { Badge, Chip, ChipRow, KV, Muted, SectionLabel, useTheme } from "./ui";
+import { useSheetScroll } from "./sheet-scroll";
 
 type UniverseParam = NonNullable<UniverseRecord["paramSchema"]>[number];
 
@@ -110,6 +111,7 @@ export function ExperimentDetailScreen(props: {
   bridge: DevtoolsEngineBridge | null;
 }): ReactNode {
   const t = useTheme();
+  const sheetScroll = useSheetScroll();
   const { experiment: e, bridge } = props;
 
   // The universe supplies the param schema the variants resolve against.
@@ -125,7 +127,11 @@ export function ExperimentDetailScreen(props: {
     e.status === "running" ? "ok" : e.status === "draft" ? "accent" : "muted";
 
   return (
-    <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+    <ScrollView
+      contentContainerStyle={styles.content}
+      keyboardShouldPersistTaps="handled"
+      {...sheetScroll}
+    >
       <View style={styles.headRow}>
         <Badge label={e.status} tone={statusTone} />
         {forcedGroup ? (

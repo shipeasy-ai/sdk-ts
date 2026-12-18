@@ -8,6 +8,7 @@ import type { ReactNode } from "react";
 import type { DevtoolsEngineBridge } from "@shipeasy/devtools-core/types";
 import { ValueContents } from "./value-tree";
 import { Badge, Button, Chip, Muted, SectionLabel, useTheme } from "./ui";
+import { useSheetScroll } from "./sheet-scroll";
 
 function OverrideRow(props: {
   name: string;
@@ -36,6 +37,7 @@ function OverrideRow(props: {
 
 export function OverridesPanel(props: { bridge: DevtoolsEngineBridge | null }): ReactNode {
   const t = useTheme();
+  const sheetScroll = useSheetScroll();
   const { bridge } = props;
 
   if (!bridge) {
@@ -67,7 +69,11 @@ export function OverridesPanel(props: { bridge: DevtoolsEngineBridge | null }): 
   }
 
   return (
-    <ScrollView contentContainerStyle={styles.list} showsVerticalScrollIndicator={false}>
+    <ScrollView
+      contentContainerStyle={styles.list}
+      showsVerticalScrollIndicator={false}
+      {...sheetScroll}
+    >
       <View style={styles.head}>
         <Muted style={styles.headText}>
           {total} override{total === 1 ? "" : "s"} active this session

@@ -8,6 +8,7 @@ import type { ReactNode } from "react";
 import type { DevtoolsStateEvent } from "@shipeasy/devtools-core/types";
 import { useEngineBridge, useEventLog } from "./hooks";
 import { Badge, CenterState, Muted, SectionLabel, timeAgo, useTheme } from "./ui";
+import { useSheetScroll } from "./sheet-scroll";
 
 const KIND_LABEL: Record<DevtoolsStateEvent["kind"], string> = {
   evaluate: "eval",
@@ -19,6 +20,7 @@ export function EventsPanel(): ReactNode {
   const t = useTheme();
   const bridge = useEngineBridge();
   const events = useEventLog();
+  const sheetScroll = useSheetScroll();
 
   if (events.length === 0) {
     return (
@@ -41,6 +43,7 @@ export function EventsPanel(): ReactNode {
         data={newestFirst}
         keyExtractor={(e, i) => `${e.ts}:${i}`}
         contentContainerStyle={styles.list}
+        {...sheetScroll}
         renderItem={({ item }) => (
           <View style={[styles.row, { borderBottomColor: t.border }]}>
             <Badge

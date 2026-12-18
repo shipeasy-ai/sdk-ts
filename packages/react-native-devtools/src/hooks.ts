@@ -50,11 +50,16 @@ import type {
   ProjectRecord,
   UniverseRecord,
 } from "@shipeasy/devtools-core/types";
+// VALUE imports come from the package root: `@shipeasy/devtools-core/types` has
+// no runtime entry (its tsup build emits only declarations for it), so a value
+// import from that subpath compiles to a `require` Metro cannot resolve. Only
+// `import type` may name `/types`.
 import {
   readDevtoolsCapabilities,
+  readEngineBridge,
   watchDevtoolsCapabilities,
-} from "@shipeasy/devtools-core/types";
-import { readEngineBridge, watchEngineBridge } from "@shipeasy/devtools-core/types";
+  watchEngineBridge,
+} from "@shipeasy/devtools-core";
 import type { DevtoolsEngineBridge, DevtoolsStateEvent } from "@shipeasy/devtools-core/types";
 import type { DevtoolsCapabilities } from "@shipeasy/devtools-core/types";
 import {
@@ -516,19 +521,28 @@ export interface BugFormState {
 /** One form, two submit paths: logged in → the full authed `createBug`;
  *  logged out → the public `/cli/report` intake (client key). `context` is
  *  auto-attached by the overlay (platform, app version). */
+const BLANK_BUG: BugFormInput = { title: "", stepsToReproduce: "", actualResult: "", expectedResult: "" };
+
 export function useBugForm(args: {
   config: DevtoolsConfig;
   client: DevtoolsClient | null;
   context?: Record<string, unknown>;
+  /** Pre-fill (e.g. a kept draft). Read once, at mount; `reset()` still
+   *  returns to a blank form. */
+  initialValues?: Partial<BugFormInput>;
+  /** Pre-attached screenshot (e.g. from a kept draft). Read once, at mount. */
+  initialScreenshot?: CapturedScreen | null;
 }): BugFormState {
   const form = useForm<BugFormInput, unknown, BugFormValues>({
     resolver: zodResolver(bugFormSchema),
-    defaultValues: { title: "", stepsToReproduce: "", actualResult: "", expectedResult: "" },
+    defaultValues: { ...BLANK_BUG, ...args.initialValues },
   });
   const [result, setResult] = useState<{ number?: number; deduped?: boolean } | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [publicDisabled, setPublicDisabled] = useState(false);
-  const [screenshot, setScreenshot] = useState<CapturedScreen | null>(null);
+  const [screenshot, setScreenshot] = useState<CapturedScreen | null>(
+    args.initialScreenshot ?? null,
+  );
   const identityEmail = useIdentityEmail();
 
   const { config, client, context } = args;
@@ -569,7 +583,7 @@ export function useBugForm(args: {
   }, [client, config.clientKey, config.edgeBaseUrl, context, form, identityEmail, screenshot]);
 
   const reset = useCallback(() => {
-    form.reset();
+    form.reset(BLANK_BUG);
     setResult(null);
     setSubmitError(null);
     setPublicDisabled(false);
@@ -610,14 +624,21 @@ export interface FeatureFormState {
 /** Feature-request counterpart of {@link useBugForm} — same two submit paths:
  *  logged in → the full authed `createFeatureRequest`; logged out → the public
  *  `/cli/report` intake (`type: "feature"`, client key). */
+const BLANK_FEATURE: FeatureFormInput = { title: "", description: "", useCase: "" };
+
 export function useFeatureForm(args: {
   config: DevtoolsConfig;
   client: DevtoolsClient | null;
   context?: Record<string, unknown>;
+  /** Pre-fill (e.g. a kept draft). Read once, at mount; `reset()` still
+   *  returns to a blank form. */
+  initialValues?: Partial<FeatureFormInput>;
+  /** Pre-attached screenshot (e.g. from a kept draft). Read once, at mount. */
+  initialScreenshot?: CapturedScreen | null;
 }): FeatureFormState {
   const form = useForm<FeatureFormInput, unknown, FeatureFormValues>({
     resolver: zodResolver(featureFormSchema),
-    defaultValues: { title: "", description: "", useCase: "" },
+    defaultValues: { ...BLANK_FEATURE, ...args.initialValues },
   });
   const [result, setResult] = useState<{
     id?: string;
@@ -626,7 +647,9 @@ export function useFeatureForm(args: {
   } | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [publicDisabled, setPublicDisabled] = useState(false);
-  const [screenshot, setScreenshot] = useState<CapturedScreen | null>(null);
+  const [screenshot, setScreenshot] = useState<CapturedScreen | null>(
+    args.initialScreenshot ?? null,
+  );
   const identityEmail = useIdentityEmail();
 
   const { config, client, context } = args;
@@ -667,7 +690,7 @@ export function useFeatureForm(args: {
   }, [client, config.clientKey, config.edgeBaseUrl, context, form, identityEmail, screenshot]);
 
   const reset = useCallback(() => {
-    form.reset();
+    form.reset(BLANK_FEATURE);
     setResult(null);
     setSubmitError(null);
     setPublicDisabled(false);

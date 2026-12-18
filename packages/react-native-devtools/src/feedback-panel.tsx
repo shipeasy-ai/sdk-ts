@@ -28,6 +28,7 @@ import {
   useSheetNav,
 } from "./hooks";
 import type { QueryState } from "./hooks";
+import { useSheetScroll } from "./sheet-scroll";
 import { pickImageAttachment, getImagePicker } from "./expo-adapters";
 import { BugForm } from "./bug-form";
 import { FeatureForm } from "./feature-form";
@@ -153,6 +154,7 @@ function DetailView(props: {
   const t = useTheme();
   const { client, kind, id } = props;
   const query = useOpsDetail(client, id);
+  const sheetScroll = useSheetScroll();
   const [mutating, setMutating] = useState(false);
   const [mutateError, setMutateError] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
@@ -204,7 +206,11 @@ function DetailView(props: {
   const pr = item.connectorData?.github?.pr;
 
   return (
-    <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.detailScroll}>
+    <ScrollView
+      keyboardShouldPersistTaps="handled"
+      contentContainerStyle={styles.detailScroll}
+      {...sheetScroll}
+    >
       <Text style={[styles.detailTitle, { color: t.fg }]} selectable>
         {item.title}
       </Text>
@@ -331,6 +337,7 @@ export function FeedbackPanel(props: {
   const [sub, setSub] = useState<OpsItemType>("bug");
   const [view, setView] = useState<View_>({ name: "list" });
   const [search, setSearch] = useState("");
+  const sheetScroll = useSheetScroll();
   // Lazy per-tab loading — only the active tab hits the network (results stay
   // cached on the client, so switching back is instant).
   const bugsQuery = useFeedback(sub === "bug" ? props.client : null);
@@ -454,6 +461,7 @@ export function FeedbackPanel(props: {
           contentContainerStyle={styles.list}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
+          {...sheetScroll}
         >
           {orderedStatuses.map((status) => {
             const rows = byStatus.get(status) ?? [];

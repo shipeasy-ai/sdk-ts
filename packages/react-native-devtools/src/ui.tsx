@@ -2,20 +2,30 @@
 // from ThemeContext (set once by <ShipeasyDevtools>), so the overlay is
 // self-contained and never inherits the host app's styling.
 
-import { createContext, useContext, useState } from "react";
-import type { ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import type { ComponentRef, ReactNode } from "react";
 import {
   ActivityIndicator,
+  Keyboard,
   Pressable,
+  ScrollView,
   StyleSheet,
   Switch as RNSwitch,
   Text,
   TextInput,
   View,
 } from "react-native";
-import type { StyleProp, TextStyle, ViewStyle } from "react-native";
+import type {
+  LayoutChangeEvent,
+  NativeScrollEvent,
+  NativeSyntheticEvent,
+  StyleProp,
+  TextStyle,
+  ViewStyle,
+} from "react-native";
 import { defaultTheme } from "./theme";
 import type { DevtoolsTheme } from "./theme";
+import { useSheetScroll } from "./sheet-scroll";
 
 export const ThemeContext = createContext<DevtoolsTheme>(defaultTheme);
 
@@ -131,6 +141,7 @@ export function Field(props: {
 }): ReactNode {
   const t = useTheme();
   const [focused, setFocused] = useState(false);
+  const formScroll = useContext(FormScrollContext);
   return (
     <View style={styles.fieldWrap}>
       <Text style={[styles.fieldLabel, { color: t.fgMuted }]}>
@@ -143,7 +154,12 @@ export function Field(props: {
         accessibilityLabel={props.label}
         value={props.value}
         onChangeText={props.onChangeText}
-        onFocus={() => setFocused(true)}
+        onFocus={() => {
+          setFocused(true);
+          formScroll?.revealFocused();
+        }}
+        // A multiline input grows as the user types — keep the caret line in view.
+        onContentSizeChange={props.multiline && focused ? formScroll?.revealFocused : undefined}
         onBlur={() => {
           setFocused(false);
           props.onBlur?.();
@@ -171,6 +187,109 @@ export function Field(props: {
         <Text style={[styles.fieldHint, { color: t.fgMuted }]}>{props.hint}</Text>
       ) : null}
     </View>
+  );
+}
+
+// ── form scroller ────────────────────────────────────────────────────────────
+
+const REVEAL_MARGIN = 24;
+
+/** Lets a `<Field>` ask its form's scroller to bring it into view. */
+const FormScrollContext = createContext<{ revealFocused(): void } | null>(null);
+
+/** The scroll container for a form: reports its offset to the sheet (so a drag
+ *  inside it is a scroll, never a sheet drag, until it's at the top) and keeps
+ *  the focused input visible above the keyboard. The sheet's
+ *  KeyboardAvoidingView already shrinks the viewport to the space above the
+ *  keyboard; Android's ScrollView then re-reveals the focused child natively,
+ *  but iOS does not — so this measures the focused input against the content
+ *  and scrolls just enough, on focus, when the keyboard finishes showing, and
+ *  as a multiline input grows. */
+export function FormScrollView(props: {
+  children: ReactNode;
+  contentContainerStyle?: StyleProp<ViewStyle>;
+}): ReactNode {
+  const sheetScroll = useSheetScroll();
+  const ref = useRef<ComponentRef<typeof ScrollView>>(null);
+  const offset = useRef(0);
+  const viewport = useRef(0);
+  const pending = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const reveal = useCallback(() => {
+    const scroller = ref.current;
+    const inner = scroller?.getInnerViewRef();
+    const input = TextInput.State.currentlyFocusedInput();
+    if (!scroller || !inner || !input || viewport.current === 0) return;
+    input.measureLayout(
+      inner,
+      (_x, y, _w, h) => {
+        const top = offset.current;
+        const bottom = top + viewport.current;
+        if (y + h + REVEAL_MARGIN > bottom) {
+          // Taller than the viewport (a long textarea): align its top instead.
+          const target =
+            h + 2 * REVEAL_MARGIN > viewport.current
+              ? y - REVEAL_MARGIN
+              : y + h + REVEAL_MARGIN - viewport.current;
+          scroller.scrollTo({ y: Math.max(0, target), animated: true });
+        } else if (y - REVEAL_MARGIN < top) {
+          scroller.scrollTo({ y: Math.max(0, y - REVEAL_MARGIN), animated: true });
+        }
+      },
+      () => {},
+    );
+  }, []);
+
+  // Defer a beat: on focus the keyboard (and the avoiding view's resize) may
+  // still be in flight; the keyboardDidShow pass below catches the rest.
+  const revealFocused = useCallback(() => {
+    if (pending.current) clearTimeout(pending.current);
+    pending.current = setTimeout(reveal, 60);
+  }, [reveal]);
+
+  useEffect(() => {
+    const sub = Keyboard.addListener("keyboardDidShow", revealFocused);
+    return () => {
+      sub.remove();
+      if (pending.current) clearTimeout(pending.current);
+    };
+  }, [revealFocused]);
+
+  const ctx = useMemo(() => ({ revealFocused }), [revealFocused]);
+  const { onScroll: reportScroll, ref: registerScroll } = sheetScroll;
+  const setRef = useCallback(
+    (instance: ComponentRef<typeof ScrollView> | null) => {
+      ref.current = instance;
+      registerScroll(instance);
+    },
+    [registerScroll],
+  );
+  const onScroll = useCallback(
+    (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+      offset.current = e.nativeEvent.contentOffset.y;
+      reportScroll(e);
+    },
+    [reportScroll],
+  );
+  const onLayout = useCallback((e: LayoutChangeEvent) => {
+    viewport.current = e.nativeEvent.layout.height;
+  }, []);
+
+  return (
+    <FormScrollContext.Provider value={ctx}>
+      <ScrollView
+        ref={setRef}
+        onScroll={onScroll}
+        scrollEventThrottle={sheetScroll.scrollEventThrottle}
+        onLayout={onLayout}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="interactive"
+        contentContainerStyle={props.contentContainerStyle}
+        showsVerticalScrollIndicator={false}
+      >
+        {props.children}
+      </ScrollView>
+    </FormScrollContext.Provider>
   );
 }
 

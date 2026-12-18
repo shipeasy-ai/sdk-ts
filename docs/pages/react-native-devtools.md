@@ -81,16 +81,50 @@ Engine. Keep it out of production builds the same way you would any dev tool.
 The overlay is a bottom sheet with two snap points, driven by the grab handle at
 its top edge:
 
-- **Peek** (how it opens) — content-sized between 55% and 88% of the window, so a
-  two-field form stays a two-field form.
+- **Peek** (how it opens, every time) — content-sized between 55% and 88% of the
+  window, so a short screen stays short and the dimmed backdrop is always there.
 - **Full** — the sheet covers the whole app, status-bar strip included. Useful for
   the long screens (evaluation flows, the ops queue, a nested config tree).
 
-**Drag the handle up** to grow the sheet, or just **tap** it to toggle peek ↔
-full. Dragging down collapses it, and dragging down again from peek dismisses it
-— as does tapping the dimmed area above the sheet, or the header **✕** (which is
-always there, logged in or out). The last snap point is remembered for the next
-open.
+**Drag the handle or header up** to grow the sheet, or just **tap** the handle to
+toggle peek ↔ full. A drag that starts in the content moves the sheet only while
+the content is scrolled to its top (and never from a list with pull-to-refresh),
+so it never steals a scroll.
+
+**Swipe down to dismiss** — from the handle, the header, or the content at its
+top. It is one continuous gesture: from full the sheet collapses to peek, and
+carrying on past peek slides it away. A quick flick counts for its momentum, so
+a fast swipe from full goes straight out. You can also tap the dimmed backdrop,
+or the header **✕** (always there, logged in or out). The sheet does not remember
+its last size — the next open starts at peek again.
+
+With the OS **reduce motion** setting on, the slide in and out becomes a fade and
+size changes are instant.
+
+### Bug and feature forms
+
+**Report a bug** and **Request a feature** open as a full-screen dialog: the
+sheet animates to full, respects the safe areas, lifts above the keyboard and
+scrolls the focused field into view. Leaving the form — Back, or submitting —
+returns the sheet to the size it had. While a form is open, swiping down shrinks
+it back towards the sheet and leaving past halfway goes Back rather than
+dismissing the whole overlay.
+
+**Unsaved drafts are kept.** Whatever you typed, and the attached screenshot,
+survive Back, **✕**, tapping the backdrop, a swipe and the Android hardware back
+button, for the rest of the app session (in memory only — a restart clears it).
+Reopening the overlay after dismissing it mid-form lands straight back in that
+form with the draft restored. The only way to throw a draft away is the form's
+explicit **Cancel**, which asks "Discard this bug report?" / "Discard this
+feature request?" first when there is something to lose. A submitted report
+clears its draft.
+
+On **Android**, the hardware back button goes back one level (the form, a
+drill-in, a section) before it closes the sheet.
+
+If you build your own form on the headless hooks, `useBugForm` /
+`useFeatureForm` accept optional `initialValues` and `initialScreenshot` to start
+pre-filled.
 
 ## Logging in
 

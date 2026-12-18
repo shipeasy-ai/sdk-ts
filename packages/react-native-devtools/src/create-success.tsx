@@ -6,6 +6,7 @@
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import type { ReactNode } from "react";
 import { Button, Muted, Title, useTheme } from "./ui";
+import { useSheetScroll } from "./sheet-scroll";
 
 export function CreateSuccess(props: {
   kind: "bug" | "feature";
@@ -20,6 +21,7 @@ export function CreateSuccess(props: {
   onAnother: () => void;
 }): ReactNode {
   const t = useTheme();
+  const sheetScroll = useSheetScroll();
   const noun = props.kind === "bug" ? "Bug" : "Feature";
 
   // Status line: merged (dedup) → pending review (public) → in the queue (authed).
@@ -36,7 +38,11 @@ export function CreateSuccess(props: {
       : "Public reports are approved by the team before they enter the queue — we'll take it from here";
 
   return (
-    <ScrollView contentContainerStyle={styles.wrap} showsVerticalScrollIndicator={false}>
+    <ScrollView
+      contentContainerStyle={styles.wrap}
+      showsVerticalScrollIndicator={false}
+      {...sheetScroll}
+    >
       <View style={[styles.ringOuter, { backgroundColor: t.accentSoft }]}>
         <View style={[styles.ring, { backgroundColor: t.bg, borderColor: t.ok }]}>
           <Text style={[styles.check, { color: t.ok }]}>✓</Text>

@@ -3,14 +3,15 @@
 // createFeatureRequest; logged out → the public /cli/report intake
 // (`type: "feature"`, client key).
 
-import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import type { ReactNode } from "react";
 import type { DevtoolsClient } from "@shipeasy/devtools-core/api";
 import { useFeatureForm, useIdentityEmail } from "./hooks";
 import type { DevtoolsConfig } from "./hooks";
-import { ControlledField, ScreenshotAttach } from "./bug-form";
+import { ControlledField, ScreenshotAttach, cancelWithConfirm } from "./bug-form";
 import { CreateSuccess } from "./create-success";
-import { Button, Muted, useTheme } from "./ui";
+import { useFormDraft, useKeptDraft } from "./form-draft";
+import { Button, FormScrollView, Muted, useTheme } from "./ui";
 
 export function FeatureForm(props: {
   config: DevtoolsConfig;
@@ -20,11 +21,17 @@ export function FeatureForm(props: {
 }): ReactNode {
   const t = useTheme();
   const identityEmail = useIdentityEmail();
+  // A draft kept from an earlier, interrupted visit pre-fills the form.
+  const kept = useKeptDraft("feature");
   const { form, ...state } = useFeatureForm({
     config: props.config,
     client: props.client,
     context: props.context,
+    initialValues: kept?.values,
+    initialScreenshot: kept?.screenshot,
   });
+  const draft = useFormDraft("feature", { form, ...state });
+  const cancel = cancelWithConfirm("feature", draft, props.onDone);
 
   if (state.result) {
     return (
@@ -40,12 +47,7 @@ export function FeatureForm(props: {
   }
 
   return (
-    <ScrollView
-      keyboardShouldPersistTaps="handled"
-      keyboardDismissMode="interactive"
-      contentContainerStyle={styles.form}
-      showsVerticalScrollIndicator={false}
-    >
+    <FormScrollView contentContainerStyle={styles.form}>
       {/* No heading — the sheet header already names this screen. */}
       <Muted style={styles.blurb}>What's missing, and the workflow it would unblock</Muted>
       <ControlledField
@@ -110,8 +112,8 @@ export function FeatureForm(props: {
         loading={state.submitting}
         disabled={state.publicDisabled}
       />
-      <Button title="Cancel" variant="ghost" onPress={props.onDone} style={styles.cancel} />
-    </ScrollView>
+      <Button title="Cancel" variant="ghost" onPress={cancel} style={styles.cancel} />
+    </FormScrollView>
   );
 }
 

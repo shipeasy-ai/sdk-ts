@@ -1,5 +1,51 @@
 # Changelog
 
+## react-native-devtools 1.2.0 (2026-12-18)
+
+Overlay-only release (`@shipeasy/react-native-devtools`); `@shipeasy/sdk` itself
+is unchanged.
+
+### Swipe down or tap the backdrop to dismiss
+
+The sheet now dismisses the way a native bottom sheet does. Drag down from the
+grab handle, the header, or the content once it is scrolled to its top: one drag
+goes full → partial → dismissed, and a quick flick counts for its momentum.
+Content that is scrolled, or a list with pull-to-refresh, keeps its own scroll.
+Tapping the dimmed backdrop dismisses too. Every open now starts at the partial
+size, so the backdrop is always there to tap; the last size is no longer
+remembered.
+
+### Bug and feature forms open as a full-screen dialog
+
+Opening **Report a bug** / **Request a feature** animates the sheet to full
+screen — safe areas respected, keyboard avoidance on, the focused field scrolled
+into view — and returns it to the previous size when you leave or submit.
+
+### Unsaved drafts survive every way out
+
+Text and the attached screenshot of an unsent form are kept for the app session
+through Back, ✕, the backdrop, a swipe and the Android hardware back button.
+Reopening the inspector after dismissing it mid-form lands back in that form.
+Only the form's explicit **Cancel** discards a draft, and it asks first when
+there is something to lose.
+
+### Android back goes back one level
+
+The hardware back button pops one level (form, drill-in, section) before it
+closes the sheet. With reduced motion on, the slide becomes a fade and size
+changes are instant.
+
+### Fixed: a packaging bug that forced a Metro resolver workaround
+
+`hooks.ts` no longer value-imports from `@shipeasy/devtools-core/types`, a
+packaging bug that forced consumers to add a Metro resolver workaround. They no
+longer need it.
+
+### Additive API
+
+`useBugForm` / `useFeatureForm` accept optional `initialValues` and
+`initialScreenshot`. No breaking changes.
+
 ## 9.9.0 (2026-12-15)
 
 ### Modules: pay only for what you use

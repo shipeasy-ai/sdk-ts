@@ -5,10 +5,10 @@
 
 import {
   ActivityIndicator,
+  Alert,
   Image,
   Platform,
   Pressable,
-  ScrollView,
   StyleSheet,
   Text,
   View,
@@ -22,7 +22,9 @@ import type { CapturedScreen } from "./expo-adapters";
 import { useBugForm, useIdentityEmail, useScreenCapture } from "./hooks";
 import type { DevtoolsConfig } from "./hooks";
 import { CreateSuccess } from "./create-success";
-import { Button, Field, Muted, useTheme } from "./ui";
+import { useFormDraft, useKeptDraft } from "./form-draft";
+import type { FormKind } from "./form-draft";
+import { Button, Field, FormScrollView, Muted, useTheme } from "./ui";
 
 /** Auto-attached system context (mirrors the web form's auto-captured
  *  pageUrl/userAgent — here it's the platform + app metadata the host gives). */
@@ -68,6 +70,39 @@ export function ControlledField<T extends FieldValues>(props: {
       )}
     />
   );
+}
+
+/** The form's explicit Cancel: the one way to throw a draft away, so it asks
+ *  first when there's something to lose (typed text or a screenshot). Every
+ *  other exit — Back, ✕, backdrop, swipe, hardware back — keeps the draft. */
+export function cancelWithConfirm(
+  kind: FormKind,
+  draft: { isDirty(): boolean; discard(): void },
+  onDone: () => void,
+): () => void {
+  return () => {
+    if (!draft.isDirty()) {
+      draft.discard();
+      onDone();
+      return;
+    }
+    Alert.alert(
+      kind === "bug" ? "Discard this bug report?" : "Discard this feature request?",
+      "What you've written and any screenshot will be lost",
+      [
+        { text: "Keep editing", style: "cancel" },
+        {
+          text: "Discard",
+          style: "destructive",
+          onPress: () => {
+            draft.discard();
+            onDone();
+          },
+        },
+      ],
+      { cancelable: true },
+    );
+  };
 }
 
 /** Capture-the-screen control shared by the bug + feature forms. Shows only
@@ -143,11 +178,17 @@ export function BugForm(props: {
 }): ReactNode {
   const t = useTheme();
   const identityEmail = useIdentityEmail();
+  // A draft kept from an earlier, interrupted visit pre-fills the form.
+  const kept = useKeptDraft("bug");
   const { form, ...state } = useBugForm({
     config: props.config,
     client: props.client,
     context: { ...defaultContext(), ...props.context },
+    initialValues: kept?.values,
+    initialScreenshot: kept?.screenshot,
   });
+  const draft = useFormDraft("bug", { form, ...state });
+  const cancel = cancelWithConfirm("bug", draft, props.onDone);
 
   if (state.result) {
     return (
@@ -163,12 +204,7 @@ export function BugForm(props: {
   }
 
   return (
-    <ScrollView
-      keyboardShouldPersistTaps="handled"
-      keyboardDismissMode="interactive"
-      contentContainerStyle={styles.form}
-      showsVerticalScrollIndicator={false}
-    >
+    <FormScrollView contentContainerStyle={styles.form}>
       {/* No heading: the sheet header already names this screen ("Report a bug"
           / "New bug"), and a phone sheet can't spare the duplicate line. */}
       <Muted style={styles.blurb}>
@@ -234,8 +270,8 @@ export function BugForm(props: {
         loading={state.submitting}
         disabled={state.publicDisabled}
       />
-      <Button title="Cancel" variant="ghost" onPress={props.onDone} style={styles.cancel} />
-    </ScrollView>
+      <Button title="Cancel" variant="ghost" onPress={cancel} style={styles.cancel} />
+    </FormScrollView>
   );
 }
 

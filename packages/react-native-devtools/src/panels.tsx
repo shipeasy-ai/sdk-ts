@@ -20,6 +20,7 @@ import {
   useGates,
 } from "./hooks";
 import type { QueryState } from "./hooks";
+import { useSheetScroll } from "./sheet-scroll";
 import type { DevtoolsTheme } from "./theme";
 import {
   Badge,
@@ -46,12 +47,15 @@ export function PanelList<T>(props: {
 }): ReactNode {
   const { query } = props;
   const [search, setSearch] = useState("");
-  if (query.loading && !query.data) return <Loading />;
-  if (query.error) return <ErrorState message={query.error} onRetry={query.refresh} />;
   const needle = search.trim().toLowerCase();
   const items = (query.data ?? []).filter(
     (it) => !needle || !props.matches || props.matches(it, needle),
   );
+  // The list has pull-to-refresh, so a pull-down from its top refreshes rather
+  // than dragging the sheet (the header / handle still do that).
+  const sheetScroll = useSheetScroll({ ownsPullDown: items.length > 0 });
+  if (query.loading && !query.data) return <Loading />;
+  if (query.error) return <ErrorState message={query.error} onRetry={query.refresh} />;
   return (
     <View style={styles.fill}>
       {props.matches ? <SearchInput value={search} onChangeText={setSearch} /> : null}
@@ -69,6 +73,7 @@ export function PanelList<T>(props: {
           onRefresh={query.refresh}
           contentContainerStyle={styles.list}
           keyboardShouldPersistTaps="handled"
+          {...sheetScroll}
         />
       )}
     </View>
@@ -390,6 +395,7 @@ export function ExperimentsPanel(props: {
   onOpen: (e: ExperimentRecord) => void;
 }): ReactNode {
   const bridge = useEngineBridge();
+  const sheetScroll = useSheetScroll();
   const active = useExperiments(props.client);
   const archived = useArchivedExperiments(props.client);
   const source = (status: ExperimentRecord["status"]) =>
@@ -398,7 +404,11 @@ export function ExperimentsPanel(props: {
   if (active.error) return <ErrorState message={active.error} onRetry={active.refresh} />;
 
   return (
-    <ScrollView contentContainerStyle={styles.list} keyboardShouldPersistTaps="handled">
+    <ScrollView
+      contentContainerStyle={styles.list}
+      keyboardShouldPersistTaps="handled"
+      {...sheetScroll}
+    >
       {EXPERIMENT_SECTIONS.map((s) => {
         const q = source(s.status);
         return (

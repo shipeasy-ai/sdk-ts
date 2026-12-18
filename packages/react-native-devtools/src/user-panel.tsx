@@ -8,6 +8,7 @@ import { Platform, ScrollView, StyleSheet, Text, View } from "react-native";
 import type { ReactNode } from "react";
 import { useEngineBridge } from "./hooks";
 import { CenterState, KV, Muted, SectionLabel, useTheme } from "./ui";
+import { useSheetScroll } from "./sheet-scroll";
 
 /** Attributes the SDK injects on every identify() (see `collectBrowserAttrs` +
  *  the always-on `anonymous_id` in the client engine). Everything else in the
@@ -39,6 +40,7 @@ function render(v: unknown): string {
 
 export function UserPanel(): ReactNode {
   const t = useTheme();
+  const sheetScroll = useSheetScroll();
   const bridge = useEngineBridge();
 
   if (!bridge) {
@@ -76,7 +78,7 @@ export function UserPanel(): ReactNode {
   const emailVal = (user.email as string) || (user.user_email as string) || "";
 
   return (
-    <ScrollView contentContainerStyle={styles.scroll}>
+    <ScrollView contentContainerStyle={styles.scroll} {...sheetScroll}>
       <View style={[styles.who, { borderColor: t.border, borderRadius: t.radius }]}>
         <View style={[styles.avatar, { backgroundColor: t.accentSoft }]}>
           <Text style={[styles.avatarText, { color: t.accent }]}>

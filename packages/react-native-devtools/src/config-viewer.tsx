@@ -10,12 +10,14 @@ import type { ConfigRecord } from "@shipeasy/devtools-core/types";
 import type { DevtoolsEngineBridge } from "@shipeasy/devtools-core/types";
 import { ValueTree } from "./value-tree";
 import { Badge, Muted, useTheme } from "./ui";
+import { useSheetScroll } from "./sheet-scroll";
 
 export function ConfigViewerScreen(props: {
   config: ConfigRecord;
   bridge: DevtoolsEngineBridge | null;
 }): ReactNode {
   const t = useTheme();
+  const sheetScroll = useSheetScroll();
   const { config, bridge } = props;
 
   // Effective value: a local override (set elsewhere via the SDK) wins, then the
@@ -45,7 +47,11 @@ export function ConfigViewerScreen(props: {
       </View>
 
       {raw ? (
-        <ScrollView style={styles.rawScroll} contentContainerStyle={styles.rawContent}>
+        <ScrollView
+          style={styles.rawScroll}
+          contentContainerStyle={styles.rawContent}
+          {...sheetScroll}
+        >
           <Text
             accessibilityLabel="Raw JSON"
             style={[styles.rawText, { backgroundColor: t.bg, borderColor: t.border, color: t.fg }]}
@@ -55,7 +61,7 @@ export function ConfigViewerScreen(props: {
           </Text>
         </ScrollView>
       ) : (
-        <ScrollView style={styles.tree} contentContainerStyle={styles.treeContent}>
+        <ScrollView style={styles.tree} contentContainerStyle={styles.treeContent} {...sheetScroll}>
           <ValueTree label={config.name} value={effective} depth={0} />
         </ScrollView>
       )}

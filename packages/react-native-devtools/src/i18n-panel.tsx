@@ -10,6 +10,7 @@ import type { ReactNode } from "react";
 import type { DevtoolsClient } from "@shipeasy/devtools-core/api";
 import type { KeyRecord } from "@shipeasy/devtools-core/types";
 import { useI18nKeys, useProfiles } from "./hooks";
+import { useSheetScroll } from "./sheet-scroll";
 import {
   Chip,
   ChipRow,
@@ -92,6 +93,13 @@ export function I18nPanel(props: { client: DevtoolsClient }): ReactNode {
   const [profileId, setProfileId] = useState<string | null>(null);
   const keysQuery = useI18nKeys(props.client, profileId);
   const [search, setSearch] = useState("");
+  const needle = search.trim().toLowerCase();
+  const keys = (keysQuery.data ?? []).filter(
+    (k) => !needle || k.key.toLowerCase().includes(needle) || k.value.toLowerCase().includes(needle),
+  );
+  const keysListed = !keysQuery.error && !(keysQuery.loading && !keysQuery.data) && keys.length > 0;
+  // Pull-to-refresh list: its pull-down refreshes instead of dragging the sheet.
+  const sheetScroll = useSheetScroll({ ownsPullDown: keysListed });
 
   if (profilesQuery.loading && !profilesQuery.data) return <Loading />;
   if (profilesQuery.error) {
@@ -100,10 +108,6 @@ export function I18nPanel(props: { client: DevtoolsClient }): ReactNode {
   const profiles = profilesQuery.data ?? [];
   const activeProfile = profileId ?? profiles.find((p) => p.isDefault === 1)?.id ?? null;
 
-  const needle = search.trim().toLowerCase();
-  const keys = (keysQuery.data ?? []).filter(
-    (k) => !needle || k.key.toLowerCase().includes(needle) || k.value.toLowerCase().includes(needle),
-  );
 
   return (
     <View style={styles.fill}>
@@ -139,6 +143,7 @@ export function I18nPanel(props: { client: DevtoolsClient }): ReactNode {
           onRefresh={keysQuery.refresh}
           contentContainerStyle={styles.list}
           keyboardShouldPersistTaps="handled"
+          {...sheetScroll}
           renderItem={({ item }) => (
             <KeyRow client={props.client} record={item} onSaved={keysQuery.refresh} />
           )}
