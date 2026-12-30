@@ -100,34 +100,9 @@ the full entry pulls every module into the bundle anyway.
 
 ## Public bug and feature intake
 
-`bugReportsModule` files onto your project's ops queue with the **client** key.
-It needs no other module:
-
-```ts
-import { configure } from "@shipeasy/sdk/client/core";
-import { bugReportsModule, submitPublicBug, submitPublicFeature } from "@shipeasy/sdk/client/bug-reports";
-
-configure({ clientKey: import.meta.env.VITE_SHIPEASY_CLIENT_KEY, modules: [bugReportsModule] });
-
-await submitPublicBug({
-  title: "Checkout 500s on Safari",               // required
-  description: "Open the cart, tap the price row", // optional
-});
-await submitPublicFeature({ title: "Dark mode", description: "Reading at night" });
-```
-
-When a report is for one of your customers only, name them with `scope`. Triage
-can then limit the change to them, behind a feature flag Shipeasy creates:
-
-```ts
-await submitPublicFeature({
-  title: "PO number on invoices",
-  scope: { attr: "org_id", value: org.id, label: org.name },
-});
-```
-
-Both reject with `PublicTicketsDisabled` when public intake is off for the
-project.
+`submitPublicBug` and `submitPublicFeature` file onto your project's
+ops queue with the **client** key. Setup, every field, and filing for one
+customer with `scope` are in [Bug and feature reports](./bug-reports.md).
 
 ## Tests
 

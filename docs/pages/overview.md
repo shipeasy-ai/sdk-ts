@@ -60,6 +60,7 @@ everywhere you evaluate.
 | [Experiments](./experiments.md) | `universe().assign()`, `Assignment`, `track` |
 | [i18n](./i18n.md) | loader, SSR bootstrap, `i18n.t()` |
 | [Error reporting](./error-reporting.md) | `see()` grammar |
+| [Bug and feature reports](./bug-reports.md) | file tickets from your app, `scope` for one customer |
 | [Testing](./testing.md) | `configureForTesting`/`configureForOffline`, `override*` |
 | [OpenFeature](./openfeature.md) | server + web providers |
 | [Advanced](./advanced.md) | manual exposure, private attrs, bucketBy, sticky |

@@ -22,6 +22,7 @@
     "experiments": "pages/experiments.md",
     "i18n": "pages/i18n.md",
     "error-reporting": "pages/error-reporting.md",
+    "bug-reports": "pages/bug-reports.md",
     "testing": "pages/testing.md",
     "openfeature": "pages/openfeature.md",
     "react-native-devtools": "pages/react-native-devtools.md",
