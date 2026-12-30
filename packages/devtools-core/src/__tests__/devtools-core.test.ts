@@ -502,6 +502,27 @@ describe("submitPublicBug", () => {
     expect(r).toEqual({ number: 7, deduped: false });
   });
 
+  it("sends who the report is for when given", async () => {
+    const bodies: unknown[] = [];
+    const opts = {
+      clientKey: "k",
+      edgeBaseUrl: "https://edge.test",
+      fetch: (async (_: RequestInfo | URL, init?: RequestInit) => {
+        bodies.push(JSON.parse(String(init?.body)));
+        return jsonResponse({ number: 1 }, 201);
+      }) as unknown as typeof fetch,
+    };
+    const scope = { attr: "org_id", value: "acme", label: "Acme Inc" };
+    await submitPublicBug({ title: "T", scope }, opts);
+    await submitPublicFeature({ title: "F", scope: { value: 42 } }, opts);
+    await submitPublicBug({ title: "T", scope: null }, opts);
+    expect(bodies).toEqual([
+      { title: "T", scope },
+      { type: "feature", title: "F", scope: { value: 42 } },
+      { title: "T" },
+    ]);
+  });
+
   it("sends tag names when given, and omits an empty list", async () => {
     const bodies: unknown[] = [];
     const opts = {

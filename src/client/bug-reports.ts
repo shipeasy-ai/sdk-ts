@@ -22,7 +22,7 @@ import {
 import { getShipeasyClient, type ClientModule, type Engine } from "./core";
 
 export { PublicTicketsDisabled };
-export type { PublicBugInput, PublicBugResult, PublicFeatureInput, ReporterUser } from "../devtools-contract/public-report";
+export type { PublicBugInput, PublicBugResult, PublicFeatureInput, ReporterUser, TicketScope } from "../devtools-contract/public-report";
 
 /** Per-call options; the client key defaults to the configured one. */
 export type PublicReportOptions = Partial<SubmitPublicBugOptions>;

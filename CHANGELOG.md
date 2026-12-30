@@ -1,5 +1,23 @@
 # Changelog
 
+## 9.10.0 (2026-12-30)
+
+### Say which customer a report is for
+
+`submitPublicBug` and `submitPublicFeature` take `scope`, the one user or account of
+yours the report is for:
+
+```ts
+await submitPublicFeature({
+  title: "PO number on invoices",
+  scope: { attr: "org_id", value: org.id, label: org.name },
+});
+```
+
+`attr` is the attribute name you pass to `identify()` and defaults to `user_id`. The
+ticket shows who it was filed for, and triage can limit the change to them, behind a
+feature flag Shipeasy creates.
+
 ## react-native-devtools 1.2.0 (2026-12-18)
 
 Overlay-only release (`@shipeasy/react-native-devtools`); `@shipeasy/sdk` itself

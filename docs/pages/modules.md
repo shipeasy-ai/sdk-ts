@@ -116,6 +116,16 @@ await submitPublicBug({
 await submitPublicFeature({ title: "Dark mode", description: "Reading at night" });
 ```
 
+When a report is for one of your customers only, name them with `scope`. Triage
+can then limit the change to them, behind a feature flag Shipeasy creates:
+
+```ts
+await submitPublicFeature({
+  title: "PO number on invoices",
+  scope: { attr: "org_id", value: org.id, label: org.name },
+});
+```
+
 Both reject with `PublicTicketsDisabled` when public intake is off for the
 project.
 

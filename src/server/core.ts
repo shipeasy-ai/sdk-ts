@@ -37,7 +37,7 @@ import type {
 
 // Reported as `sdk_version` on every see() event. Keep equal to package.json
 // `version` — src/__tests__/version.test.ts fails the build when they drift.
-export const version = "9.9.0";
+export const version = "9.10.0";
 
 // ---- Modules ----
 

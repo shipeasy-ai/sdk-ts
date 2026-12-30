@@ -23,6 +23,18 @@ const DEFAULT_EDGE_BASE_URL = "https://api.shipeasy.ai";
 /** The reporter's SDK user attributes, as passed to `identify()`. */
 export type ReporterUser = Record<string, unknown>;
 
+/** The one user or account of yours a report is for. The ticket shows it, and
+ *  triage can limit the change to them, behind a feature flag Shipeasy creates. */
+export interface TicketScope {
+  /** The user attribute that identifies the scope (`org_id`, …), under the name
+   *  you pass to `identify()`. Defaults to `user_id`: one end user. */
+  attr?: string;
+  /** That attribute's value (≤200 chars). */
+  value: string | number;
+  /** The name to show on the ticket (≤80 chars). Defaults to `value`. */
+  label?: string | null;
+}
+
 /** `input.user` when the caller set it (incl. `null` = opt out), else the
  *  configured client SDK's identified user, else nothing. */
 function reporterUser(explicit: ReporterUser | null | undefined): ReporterUser | null {
@@ -68,6 +80,9 @@ export interface PublicBugInput {
    *  Shipeasy snapshots the flags / kill switches / experiments this user had
    *  on onto the ticket. */
   user?: ReporterUser | null;
+  /** The one user or account of yours this is for. Omit it when it is for
+   *  everyone. */
+  scope?: TicketScope | null;
 }
 
 export interface PublicBugResult {
@@ -99,6 +114,9 @@ export interface PublicFeatureInput {
    *  Shipeasy snapshots the flags / kill switches / experiments this user had
    *  on onto the ticket. */
   user?: ReporterUser | null;
+  /** The one user or account of yours this is for. Omit it when it is for
+   *  everyone. */
+  scope?: TicketScope | null;
 }
 
 export interface SubmitPublicBugOptions {
@@ -162,6 +180,7 @@ export async function submitPublicBug(
       ...(input.context ? { context: input.context } : {}),
       ...(input.tags?.length ? { tags: input.tags } : {}),
       ...withUser(input.user),
+      ...(input.scope ? { scope: input.scope } : {}),
     },
     opts,
     "Bug report",
@@ -185,6 +204,7 @@ export async function submitPublicFeature(
       ...(input.context ? { context: input.context } : {}),
       ...(input.tags?.length ? { tags: input.tags } : {}),
       ...withUser(input.user),
+      ...(input.scope ? { scope: input.scope } : {}),
     },
     opts,
     "Feature request",
